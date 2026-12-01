@@ -1,4 +1,4 @@
-<!-- Todoenuno Store · Catálogo Público V65 · sincronización estricta de IDs y diagnóstico en pedidos de WhatsApp -->
+<!-- Todoenuno Store · Catálogo Público V68 · sincronización incremental sin recargar vista ni carrito -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -11,7 +11,7 @@
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
-    <!-- V33 · banner adaptable y miniaturas Drive para tarjetas; originales en zoom -->
+    <!-- V66 · sin barra visual de zoom en lightbox; se mantiene pellizcar/doble toque/rueda -->
     <!-- VERSIÓN PÚBLICA LIMPIA: catálogo de solo lectura + carrito + WhatsApp -->
     <meta name="description" content="Catálogo mayorista con envíos a toda Bolivia. Accesorios, decants, maquillaje y más al mejor precio. Hacé tu pedido por WhatsApp.">
 
@@ -2620,11 +2620,6 @@ body.admin-mode .admin-field.admin-edited-photo-field{
 <div id="imageModal" class="modal lightbox-modal" style="display:none;">
     <button class="close-lightbox" id="closeImageModal">&times;</button>
     <div class="lightbox-content"><img id="lightboxImage" src="" alt="Vista ampliada, usa dos dedos para acercar"></div>
-    <div class="teus-zoom-controls" aria-label="Controles de ampliación">
-        <button id="teusZoomOut" type="button" aria-label="Alejar">−</button>
-        <button id="teusZoomReset" class="teus-zoom-reset" type="button" aria-label="Restablecer zoom">100%</button>
-        <button id="teusZoomIn" type="button" aria-label="Acercar">+</button>
-    </div>
 </div>
 <div id="orderModal" class="modal">
     <div class="modal-content teus-checkout-modal">
@@ -3266,11 +3261,17 @@ async function teusObtenerCatalogoV40() {
     })();
     try{return await teusCatalogoPeticionV40;} finally{teusCatalogoPeticionV40=null;}
 }
-async function loadProducts(datosEnCache=null) {
+async function loadProducts(datosEnCache=null, opcionesV68=null) {
+    const actualizacionSuaveV68=!!(opcionesV68 && opcionesV68.suave);
     const grid=document.getElementById('categoriesGrid');
     try {
         const data=datosEnCache || await teusObtenerCatalogoV40();
         const records=Array.isArray(data.productos)?data.productos:[];
+        // V67: recordar el último conjunto recibido (incluye precios, nombres, fotos e IDs).
+        if(data && data.ok===true && Array.isArray(data.productos)){
+            teusUltimaCargaV67=JSON.stringify(data.productos);
+            teusLiveLastAppliedV68=teusUltimaCargaV67;
+        }
         const num=x=>{const n=Number(String(x??'').trim().replace(',','.'));return Number.isFinite(n)?n:0;};
         const si=x=>['si','sí','yes','true','1'].includes(normalizeHeader(x));
         const productos=records.map(r=>{
@@ -3295,7 +3296,29 @@ async function loadProducts(datosEnCache=null) {
         homeCategoryOrder=uniqueCategories;homeCache={};
         const catList=document.getElementById('categoryList');catList.innerHTML='';
         uniqueCategories.forEach(cat=>{const li=document.createElement('li');li.textContent=cat;li.onclick=()=>{closeCategorySidebar();navigateToCategory(cat)};catList.appendChild(li)});
-        if(teusCurrentMainView!=='cart'){
+        if (actualizacionSuaveV68) {
+            // No reconstruir Inicio ni forzar navegación: renderizar ÚNICAMENTE la vista visible.
+            // Esto evita saltos de página, reseteo del buscador y pérdida del scroll.
+            const vistaActiva=internalHistory && internalHistory[historyIndex];
+            const posicionY=window.scrollY;
+            const buscador=document.getElementById('searchInput');
+            const consultaEscrita=buscador?buscador.value:'';
+            const campoEnFoco=document.activeElement;
+            if (vistaActiva && teusCurrentMainView!=='cart') {
+                if (vistaActiva.type==='category') showResultsByCategory(vistaActiva.data,false,posicionY);
+                else if(vistaActiva.type==='search') showResultsBySearch(vistaActiva.data,false,posicionY);
+                else if(vistaActiva.type==='offers') showOfertasView(false,posicionY,vistaActiva.data||'dia');
+                else if(document.getElementById('home-view').style.display!=='none') renderHomeCards();
+            } else if(teusCurrentMainView!=='cart' && document.getElementById('home-view').style.display!=='none') {
+                renderHomeCards();
+            }
+            // La vista puede rehacer elementos internos; nunca cambiar lo escrito por el cliente.
+            if(buscador) buscador.value=consultaEscrita;
+            if(campoEnFoco && campoEnFoco.isConnected && document.activeElement!==campoEnFoco){
+                try{campoEnFoco.focus({preventScroll:true});}catch(_){}
+            }
+            if(Math.abs(window.scrollY-posicionY)>2)window.scrollTo(0,posicionY);
+        } else if(teusCurrentMainView!=='cart'){
             renderHomeCards();
             // V63: la carga posterior a la caché no puede dejar Ofertas del Día sin productos.
             // Reconciliar únicamente si la vista actual es Ofertas y hay historial inicializado.
@@ -4059,7 +4082,7 @@ const teusZoomLabel = document.getElementById('teusZoomReset');
 function teusRenderImageZoom() {
     teusZoomImg.style.transform = `translate(${teusZoomX}px, ${teusZoomY}px) scale(${teusZoomScale})`;
     teusZoomImg.classList.toggle('teus-zoomed', teusZoomScale > 1.01);
-    teusZoomLabel.textContent = Math.round(teusZoomScale * 100) + '%';
+    if (teusZoomLabel) teusZoomLabel.textContent = Math.round(teusZoomScale * 100) + '%';
 }
 function teusResetImageZoom() {
     teusZoomScale = 1; teusZoomX = 0; teusZoomY = 0;
@@ -4070,9 +4093,11 @@ function teusChangeImageZoom(mult) {
     if(teusZoomScale === 1){teusZoomX=0;teusZoomY=0;}
     teusRenderImageZoom();
 }
-document.getElementById('teusZoomIn').addEventListener('click', e => {e.stopPropagation();teusChangeImageZoom(1.5);});
-document.getElementById('teusZoomOut').addEventListener('click', e => {e.stopPropagation();teusChangeImageZoom(1/1.5);});
-teusZoomLabel.addEventListener('click', e => {e.stopPropagation();teusResetImageZoom();});
+const teusZoomInBtn = document.getElementById('teusZoomIn');
+const teusZoomOutBtn = document.getElementById('teusZoomOut');
+if (teusZoomInBtn) teusZoomInBtn.addEventListener('click', e => {e.stopPropagation();teusChangeImageZoom(1.5);});
+if (teusZoomOutBtn) teusZoomOutBtn.addEventListener('click', e => {e.stopPropagation();teusChangeImageZoom(1/1.5);});
+if (teusZoomLabel) teusZoomLabel.addEventListener('click', e => {e.stopPropagation();teusResetImageZoom();});
 teusZoomStage.addEventListener('wheel', e => {e.preventDefault();teusChangeImageZoom(e.deltaY < 0 ? 1.2 : 1/1.2);}, {passive:false});
 teusZoomImg.addEventListener('dblclick', e => {e.preventDefault();e.stopPropagation();teusZoomScale>1 ? teusResetImageZoom() : teusChangeImageZoom(2);});
 let teusTouchLast = null;
@@ -4119,7 +4144,6 @@ teusZoomStage.addEventListener('pointercancel',()=>{teusMouseDrag=null;});
 document.getElementById('imageModal').addEventListener('click', function(e) {
     if (e.target.closest('#lightboxImage')) return;
     if (e.target.closest('#closeImageModal')) return; // ya tiene su controlador
-    if (e.target.closest('.teus-zoom-controls')) return; // botones de zoom
     closeImageModal();
 });
 
@@ -4675,32 +4699,78 @@ async function init() {
     }, { passive: true });
 }
 
-// V19: mantener el catálogo sincronizado con Google Sheets sin obligar al cliente a recargar.
-let teusLastAutoRefresh = 0;
-let teusAutoRefreshBusy = false;
-async function refreshCatalogFresh(force=false){
-    const now=Date.now();
-    if(teusAutoRefreshBusy || (!force && now-teusLastAutoRefresh<15000)) return;
-    teusAutoRefreshBusy=true;
-    teusLastAutoRefresh=now;
-    try{
-        const fullCartOpen=teusCurrentMainView==='cart' || (document.getElementById('fullCartView') && document.getElementById('fullCartView').style.display!=='none');
-        const checkoutOpen=fullCartOpen && document.getElementById('inlineCheckout') && document.getElementById('inlineCheckout').style.display!=='none';
-        const current = internalHistory[historyIndex] ? {...internalHistory[historyIndex]} : null;
-        await loadProducts();
-        if(fullCartOpen){
-            document.getElementById('home-view').style.display='none';
-            document.getElementById('results-view').style.display='none';
-            document.getElementById('fullCartView').style.display='block';
-            renderFullCartView();
-            if(checkoutOpen) document.getElementById('inlineCheckout').style.display='block';
-        } else if(current) restoreView(current); else showHomeView(false);
-    }catch(e){ console.warn('Autoactualización del catálogo:',e); }
-    finally{ teusAutoRefreshBusy=false; }
+// V68: mismo principio que Sistema de Ventas: observar cambios reales y actualizar
+// los componentes visibles, NUNCA recargar toda la página ni reiniciar el carrito.
+// La API comercial pública lee ITEMS (Apps Script): limitar a 10 s por pestaña visible
+// para evitar saturar el servidor compartido con muchas visitas simultáneas.
+const TEUS_LIVE_INTERVAL_V68 = 10000;
+const TEUS_LIVE_FOCUS_MIN_V68 = 2500;
+let teusLiveBusyV68 = false;
+let teusLiveLastCheckV68 = 0;
+let teusLiveLastAppliedV68 = null;
+let teusLivePendingV68 = null;
+let teusUltimaCargaV67 = null;
+function teusVistaProtegidaV68(){
+    if(document.hidden) return true;
+    if(document.querySelector('#imageModal[style*="flex"],#productModal[style*="flex"],#descModal[style*="flex"],#orderModal[style*="flex"]'))return true;
+    const full=document.getElementById('fullCartView');
+    if(teusCurrentMainView==='cart'||(full&&full.style.display==='block'))return true;
+    if(document.body.classList.contains('teus-v61-quickcheckout'))return true;
+    if(document.querySelector('.cart-sidebar.open,#cartSidebar.open'))return true;
+    const foco=document.activeElement;
+    if(foco&&/^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))return true;
+    return false;
 }
-// V8: navegación estable.
- // La actualización del catálogo queda bajo el botón ↻ para evitar que un
- // refresco automático reconstruya Inicio justo después de entrar a una categoría.
+async function teusAplicarCambioV68(datos,firma){
+    if(teusVistaProtegidaV68())return false;
+    // Actualizar solo cuando hay diferencia real; loadProducts suave NO llama
+    // renderHomeCards desde una categoría ni toca el checkout abierto.
+    await loadProducts(datos,{suave:true});
+    teusLiveLastAppliedV68=firma;
+    // No recalcular los precios de productos ya aceptados en el carrito.
+    if(cart.length){normalizeCart();saveCart();}
+    return true;
+}
+async function refreshCatalogFresh(force=false){
+    if(teusLiveBusyV68 || document.hidden)return;
+    if(!force && Date.now()-teusLiveLastCheckV68<TEUS_LIVE_FOCUS_MIN_V68)return;
+    // Primero aplicar una respuesta pendiente (si un modal interrumpió un chequeo).
+    if(teusLivePendingV68 && !teusVistaProtegidaV68()){
+        const pendiente=teusLivePendingV68;
+        teusLivePendingV68=null;
+        try{await teusAplicarCambioV68(pendiente.data,pendiente.firma);}catch(e){console.warn('No se pudo aplicar catálogo pendiente:',e);}
+    }
+    // No pedir nuevas respuestas si el usuario está llenando datos o revisando el carrito.
+    if(teusVistaProtegidaV68())return;
+    teusLiveBusyV68=true;
+    teusLiveLastCheckV68=Date.now();
+    try{
+        const datos=await fetchCatalogAPI('catalogoPublico');
+        if(!datos||datos.ok!==true||!Array.isArray(datos.productos))return;
+        const firma=JSON.stringify(datos.productos);
+        if(teusLiveLastAppliedV68===null)teusLiveLastAppliedV68=teusUltimaCargaV67;
+        if(firma===teusLiveLastAppliedV68){teusLivePendingV68=null;return;}
+        // La pantalla puede quedar protegida mientras la petición está en vuelo.
+        if(teusVistaProtegidaV68()){
+            teusLivePendingV68={data:datos,firma};return;
+        }
+        teusGuardarCatalogoCacheV40(datos);
+        await teusAplicarCambioV68(datos,firma);
+    }catch(error){
+        // Nunca eliminar datos ni interrumpir el pedido ante una desconexión.
+        console.warn('No se pudo comprobar la actualización comercial:',error);
+    }finally{teusLiveBusyV68=false;}
+}
+window.setInterval(()=>refreshCatalogFresh(true),TEUS_LIVE_INTERVAL_V68);
+window.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCatalogFresh(true);});
+window.addEventListener('focus',()=>refreshCatalogFresh(false));
+document.addEventListener('focusout',()=>{
+    // Al terminar de escribir, permitir la actualización pendiente en el siguiente ciclo.
+    if(teusLivePendingV68)Promise.resolve().then(()=>{
+        if(!teusVistaProtegidaV68())refreshCatalogFresh(true);
+    });
+});
+// Se mantiene el botón manual de recarga como alternativa.
 init();
 </script>
 <script id="teus-v62-mini-cristal-fotos">
