@@ -1,4 +1,4 @@
-<!-- Todoenuno Store · Catálogo Público V64 · identificación por id_item en pedidos de WhatsApp -->
+<!-- Todoenuno Store · Catálogo Público V65 · sincronización estricta de IDs y diagnóstico en pedidos de WhatsApp -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -3231,7 +3231,7 @@ async function loadBanners() {
 }
 
 // V40: cache de última respuesta válida y reintento sin exponer errores técnicos al cliente.
-const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_publico_cache_v40';
+const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_publico_cache_v65_ids';
 let teusCatalogoPeticionV40 = null;
 function teusLeerCatalogoCacheV40() {
     try {
@@ -3287,8 +3287,10 @@ async function loadProducts(datosEnCache=null) {
         }).filter(p=>p.seccion&&p.nombre&&p.imagenEditada);
         masterProducts=productos;
         allProducts=productos;
-        // V64: completar IDs de carritos guardados únicamente con coincidencia exacta.
+        // V65: los pedidos anteriores permanecen, pero sus IDs solo se completan
+        // con una coincidencia exacta y sin ambigüedades en la lista publicada.
         if(cart.length){normalizeCart();saveCart();}
+        teusDiagnosticoIdsV65(datosEnCache ? 'caché local' : 'API pública');
         const uniqueCategories=[...new Set(allProducts.map(p=>p.seccion))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}));
         homeCategoryOrder=uniqueCategories;homeCache={};
         const catList=document.getElementById('categoryList');catList.innerHTML='';
@@ -3791,6 +3793,31 @@ function teusLineaPedidoPublicoV64(item,indice){
     const nombre=String(item.name||'Producto').trim();
     const bs=monto.toFixed(2).replace(/\.00$/,'');
     return `➡️ (${indice+1}) ${presentacion} - ${codigo?codigo+' - ':''}${nombre} - ${bs} Bs`;
+}
+
+// V65: panel de diagnóstico solo si el dueño abre ?diagnostico_items=1.
+// No expone rutas privadas, contraseñas ni inventario.
+function teusDiagnosticoIdsV65(origen){
+    const visibles=Array.isArray(allProducts)?allProducts:[];
+    const conId=visibles.filter(p=>teusNormalizarItemIdPublicoV64(p.idItem)).length;
+    const faltantes=visibles.length-conId;
+    const resumen=`ITEMS públicos: ${visibles.length} · con ID: ${conId} · sin ID: ${faltantes} · origen: ${origen}`;
+    console.info('[Todoenuno Catálogo V65]',resumen);
+    const habilitado=/(?:\?|&)diagnostico_items=1(?:&|$)/.test(location.search) || sessionStorage.getItem('teus_mostrar_diagnostico_items_v65')==='1';
+    if(!habilitado) return;
+    sessionStorage.setItem('teus_mostrar_diagnostico_items_v65','1');
+    let panel=document.getElementById('teusDiagnosticoItemsV65');
+    if(!panel){
+        panel=document.createElement('div');panel.id='teusDiagnosticoItemsV65';
+        panel.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:99999;background:#142b3b;color:white;border-radius:12px;padding:12px 15px;box-shadow:0 8px 25px #0005;font:12px/1.5 Arial,sans-serif;max-width:700px;margin:auto';
+        document.body.appendChild(panel);
+    }
+    const estado=visibles.length===0?'No se recibieron productos':conId===0?'La API NO está entregando id_item':faltantes?'Hay productos publicados sin id_item':'Todos los productos publicados tienen id_item';
+    panel.innerHTML='<div style="font-size:14px;font-weight:bold;margin-bottom:4px">Diagnóstico de identificadores</div>'+
+       '<div>'+escapeHtml(estado)+'</div><div>'+escapeHtml(resumen)+'</div>'+
+       '<div style="margin-top:5px;color:#cbd5e1">Si aparece “API NO está entregando”, vuelve a implementar ITEMS.gs y comprueba que el catálogo apunte al despliegue correcto.</div>'+
+       '<button type="button" id="teusCerrarDiagnosticoV65" style="margin-top:8px;padding:5px 12px;border-radius:7px;border:0;background:#ffd814;color:#111;font-weight:bold">Cerrar diagnóstico</button>';
+    panel.querySelector('#teusCerrarDiagnosticoV65').onclick=()=>{sessionStorage.removeItem('teus_mostrar_diagnostico_items_v65');panel.remove();};
 }
 
 // ========== CARRITO ==========
