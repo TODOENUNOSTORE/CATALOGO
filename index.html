@@ -1,11 +1,11 @@
-<!-- Todoenuno Store · Catálogo Público V58 · recomendaciones relevantes + tarjetas uniformes -->
+<!-- Todoenuno Store · Catálogo Público V64 · identificación por id_item en pedidos de WhatsApp -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V60</title>
+    <title>Todoenuno Store | Catálogo Mayorista V64</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
     <meta name="teus-version" content="56-enlaces-directos-verificados">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
@@ -3278,7 +3278,7 @@ async function loadProducts(datosEnCache=null) {
             const precioPaquete=num(r.precioPaquete),unidadesTexto=String(r.cantidadPaquete||'').trim();
             const imagenEditadaRaw=String(r.imagenEditada||'').trim();
             const ofertaDia=si(r.ofertaDia), ofertaSemana=si(r.ofertaSemana);
-            return {seccion,nombre,precioPaquete,unidadesTexto,unidadesNumero:parseInt(unidadesTexto,10)||1,
+            return {seccion,nombre,idItem:teusNormalizarItemIdPublicoV64(r.id_item || r.idItem || r.id_item_comercial),precioPaquete,unidadesTexto,unidadesNumero:parseInt(unidadesTexto,10)||1,
               precioMayor:0,cantidadMayorTexto:'',dispPaquete:si(r.disponibilidadPaquete),dispMayor:false,
               publicado:true,imagen:getImageUrl(imagenEditadaRaw),imagenEditada:getImageUrl(imagenEditadaRaw),
               imagenOriginal:'',imagenEditadaRaw,imagenOriginalRaw:'',descripcion:'Sin descripción',
@@ -3287,6 +3287,8 @@ async function loadProducts(datosEnCache=null) {
         }).filter(p=>p.seccion&&p.nombre&&p.imagenEditada);
         masterProducts=productos;
         allProducts=productos;
+        // V64: completar IDs de carritos guardados únicamente con coincidencia exacta.
+        if(cart.length){normalizeCart();saveCart();}
         const uniqueCategories=[...new Set(allProducts.map(p=>p.seccion))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}));
         homeCategoryOrder=uniqueCategories;homeCache={};
         const catList=document.getElementById('categoryList');catList.innerHTML='';
@@ -3738,7 +3740,7 @@ window.openProductModal = function(product) {
         modalBody.querySelector('#addPackageBtn').onclick = () => {
             const cant = parseInt(qtySpan.textContent);
             const detail = `Paquete x${cant}`;
-            addToCart(product.nombre, detail, effectivePrice(product) * cant, cant, 'paquete(s)', Number(product.unidadesNumero)||0);
+            addToCart(product.nombre, detail, effectivePrice(product) * cant, cant, 'paquete(s)', Number(product.unidadesNumero)||0, product.idItem);
             closeModal('productModal');
         };
     }
@@ -3750,13 +3752,13 @@ window.openProductModal = function(product) {
             modalBody.querySelector('#addBolsaBtn').onclick = () => {
                 const cant = parseInt(qtySpan.textContent);
                 const detail = `Paquete menor x${cant} (50 unid. c/u)`;
-                addToCart(product.nombre, detail, product.precioMayor * cant, cant, 'paquete(s)');
+                addToCart(product.nombre, detail, product.precioMayor * cant, cant, 'paquete(s)', Number(product.unidadesNumero)||0, product.idItem);
                 closeModal('productModal');
             };
         } else {
             modalBody.querySelector('#addMayorBtn').onclick = () => {
                 const detail = `Lote mayor (${product.cantidadMayorTexto})`;
-                addToCart(product.nombre, detail, product.precioMayor, 1, 'lote');
+                addToCart(product.nombre, detail, product.precioMayor, 1, 'lote', Number(product.unidadesNumero)||0, product.idItem);
                 closeModal('productModal');
             };
         }
@@ -3765,6 +3767,31 @@ window.openProductModal = function(product) {
     document.getElementById('productModal').style.display = 'flex';
     teusRenderRecommendationsV50('modal',[product],(currentResults || []).concat([product]));
 };
+
+// V64: código de la presentación comercial, nunca del maestro ni generado a partir del nombre.
+function teusNormalizarItemIdPublicoV64(valor){
+    const codigo=String(valor||'').trim().toUpperCase();
+    return /^ITM-\d{3,}$/.test(codigo)?codigo:'';
+}
+function teusItemDesdeCarritoV64(item){
+    // Preferir el ID asignado cuando el cliente lo agregó.
+    const previo=teusNormalizarItemIdPublicoV64(item && (item.idItem || item.id_item));
+    if(previo) return previo;
+    // Carritos anteriores: solo resolver nombres inequívocos, nunca aproximaciones.
+    const encontrados=allProducts.filter(p=>String(p.nombre||'').trim().toLowerCase()===String(item && item.name||'').trim().toLowerCase());
+    if(encontrados.length===1) return teusNormalizarItemIdPublicoV64(encontrados[0].idItem);
+    return '';
+}
+function teusLineaPedidoPublicoV64(item,indice){
+    const cantidad=Math.max(1,Number(item.qty)||1);
+    const precio=Number(item.price ?? item.unitPrice)||0;
+    const monto=precio*cantidad;
+    const codigo=teusItemDesdeCarritoV64(item);
+    const presentacion=packageDetailText(item);
+    const nombre=String(item.name||'Producto').trim();
+    const bs=monto.toFixed(2).replace(/\.00$/,'');
+    return `➡️ (${indice+1}) ${presentacion} - ${codigo?codigo+' - ':''}${nombre} - ${bs} Bs`;
+}
 
 // ========== CARRITO ==========
 function productImageByName(name) {
@@ -3790,9 +3817,10 @@ function packageDetailText(item) {
     }
     return (item && item.detail) ? String(item.detail) : `${qty} ${item && item.unitLabel ? item.unitLabel : 'paquete(s)'}`;
 }
-function addToCart(name, detail, price, qty = 1, unitLabel = 'paquete(s)', unitsPerPackage = 0) {
+function addToCart(name, detail, price, qty = 1, unitLabel = 'paquete(s)', unitsPerPackage = 0, idItem = '') {
     qty = Math.max(1, Number(qty)||1);
     const unitPrice = Number(price||0) / qty;
+    idItem=teusNormalizarItemIdPublicoV64(idItem || teusItemDesdeCarritoV64({name}));
     const key = `${String(name).trim().toLowerCase()}::${String(detail).trim().toLowerCase()}::${unitPrice.toFixed(4)}`;
     const existing = cart.find(i => i.key === key || (!i.key && i.name===name && i.detail===detail && Math.abs((Number(i.unitPrice)||Number(i.price)||0)-unitPrice)<0.001));
     if(existing){
@@ -3800,10 +3828,11 @@ function addToCart(name, detail, price, qty = 1, unitLabel = 'paquete(s)', units
         existing.unitPrice = unitPrice;
         existing.price = unitPrice;
         existing.image = existing.image || productImageByName(name);
+        existing.idItem = existing.idItem || idItem;
         existing.key = key;
         existing.unitsPerPackage = Number(unitsPerPackage)||Number(existing.unitsPerPackage)||packageUnitsByName(name);
     }else{
-        cart.push({ id: Date.now() + Math.random(), key, name, detail, unitPrice, price:unitPrice, qty, unitLabel, unitsPerPackage:Number(unitsPerPackage)||packageUnitsByName(name), image:productImageByName(name) });
+        cart.push({ id: Date.now() + Math.random(), key, name, idItem, detail, unitPrice, price:unitPrice, qty, unitLabel, unitsPerPackage:Number(unitsPerPackage)||packageUnitsByName(name), image:productImageByName(name) });
     }
     saveCart(); updateCartUI(); if(window.innerWidth<=768){ if(typeof teusAbrirMiniPedidoV62==='function') teusAbrirMiniPedidoV62(); } else { showNotif('✓ Agregado · Revisa tu carrito'); }
 }
@@ -3813,7 +3842,7 @@ function normalizeCart(){
         const q=Math.max(1,Number(i.qty)||1);
         let up=Number(i.unitPrice);
         if(!Number.isFinite(up)) up=Number(i.price)||0;
-        return {...i,qty:q,unitPrice:up,price:up,unitsPerPackage:Number(i.unitsPerPackage)||packageUnitsByName(i.name),image:i.image||productImageByName(i.name)};
+        return {...i,idItem:teusItemDesdeCarritoV64(i),qty:q,unitPrice:up,price:up,unitsPerPackage:Number(i.unitsPerPackage)||packageUnitsByName(i.name),image:i.image||productImageByName(i.name)};
     });
 }
 function loadCart() {
@@ -3904,9 +3933,9 @@ function generarMensajePedido() {
     const department = document.getElementById('department').value;
     let subtotal = 0;
     let mensaje = `PEDIDO AL POR MAYOR - Todoenuno_store\n\n👤 *Nombre:* ${fullName}\n📱 *Celular:* ${phone}\n📍 *Dirección:* ${address}\n🗺️ *Departamento:* ${department}\n\n📋 *DETALLE DEL PEDIDO:*\n`;
-    cart.forEach(item => {
+    cart.forEach((item,indice) => {
         const line=(Number(item.unitPrice)||0)*(Number(item.qty)||1); subtotal+=line;
-        mensaje += `➡️ ${item.qty} ${item.qty===1?'paquete':'paquetes'} · ${item.name} — Bs ${line.toFixed(2)}\n`;
+        mensaje += teusLineaPedidoPublicoV64(item,indice)+'\n';
     });
     mensaje += `\n💵 *TOTAL PRODUCTOS:* Bs ${subtotal.toFixed(2)}\n`;
     mensaje += `🚚 *Envío:* A coordinar por WhatsApp\n`;
@@ -4459,13 +4488,8 @@ document.getElementById('inlineOrderForm').onsubmit=function(e){
     mensaje+=`💰 *Estado de pago:* Enviado a WhatsApp\n\n`;
     mensaje+=`📋 *DETALLE DEL PEDIDO:*\n`;
 
-    cart.forEach(item=>{
-        const qty=Number(item.qty)||1;
-        const precio=Number(item.price ?? item.unitPrice)||0;
-        const monto=precio*qty;
-        const nombreProducto=(item.name||'Producto').toString().trim();
-        const presentacion=packageDetailText(item);
-        mensaje+=`➡️ ${presentacion} - ${nombreProducto} - ${monto.toFixed(2).replace(/\.00$/,'')} Bs\n`;
+    cart.forEach((item,indice)=>{
+        mensaje+=teusLineaPedidoPublicoV64(item,indice)+'\n';
     });
 
     mensaje+=`\n💰 *Subtotal:* ${subtotal.toFixed(2).replace(/\.00$/,'')} Bs\n`;
