@@ -1,13 +1,13 @@
-<!-- Todoenuno Store · Catálogo Público V69 · categorías con fotos y cierre de compra visible sin recargar vista ni carrito -->
+<!-- Todoenuno Store · Catálogo Público V72 · recuperación de fotografías y carrito de cristal V71 -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V64</title>
+    <title>Todoenuno Store | Catálogo Mayorista V72</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="56-enlaces-directos-verificados">
+    <meta name="teus-version" content="72-recuperacion-fotografias">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -2590,6 +2590,61 @@ body.admin-mode .admin-field.admin-edited-photo-field{
  #cartSidebar.cart-sidebar{right:8px!important;width:190px!important;max-width:190px!important;}
 }
 </style>
+<style id="teus-v72-photo-css">
+img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!important; mix-blend-mode:normal!important; }
+.hero-slide img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!important; }
+</style>
+<script id="teus-v72-photo-recovery">
+(function(){
+ var states=new WeakMap();
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" rx="12" fill="#f3f4f5"/><g fill="none" stroke="#a2aab2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="126" y="82" width="68" height="58" rx="7"/><circle cx="145" cy="99" r="5"/><path d="M130 132l18-18 13 12 12-16 17 22"/></g></svg>';
+ var placeholder='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ function source(im){return im.getAttribute('src')||'';}
+ function managed(im){return im&&im.tagName==='IMG'&&source(im)!=='';}
+ function candidates(im,raw){
+  var result=[],original=im.getAttribute('data-teus-original');
+  function add(u){if(u&&u!==raw&&result.indexOf(u)<0)result.push(u);}
+  try{
+   var u=new URL(original||raw,location.href);
+   if(/(^|\.)drive\.google\.com$/i.test(u.hostname)){
+    var id=u.searchParams.get('id')||(u.pathname.match(/\/d\/([a-zA-Z0-9_-]+)/)||[])[1];
+    if(id&&/^[a-zA-Z0-9_-]+$/.test(id)){
+     var base='https://drive.google.com/thumbnail?id='+encodeURIComponent(id);
+     add(base+'&sz='+ (im.id==='lightboxImage'||im.closest('.hero-slide')?'s0':'w800'));
+     add(base+'&sz=w420');
+    }
+   } else {add(original);}
+  }catch(e){add(original);}
+  result.push(raw); return result;
+ }
+ function clear(st){if(st.timer)clearTimeout(st.timer);if(st.retry)clearTimeout(st.retry);st.timer=st.retry=0;}
+ function state(im){
+  var raw=source(im),st=states.get(im);
+  if(!st||st.expected!==raw){if(st)clear(st);st={expected:raw,queue:candidates(im,raw),index:0,timer:0,retry:0,done:false};states.set(im,st);im.classList.remove('teus-v72-unavailable');}
+  return st;
+ }
+ function arm(im,st){if(st.done||st.timer||st.retry)return;st.timer=setTimeout(function(){st.timer=0;if(im.isConnected&&source(im)===st.expected&&!im.naturalWidth)fail(im);},15000);}
+ function fail(im){
+  if(!managed(im)||source(im)===placeholder)return;
+  var st=state(im);if(st.done||st.retry)return;clear(st);
+  if(st.index>=st.queue.length){st.done=true;st.expected=placeholder;im.classList.add('teus-v72-unavailable');im.src=placeholder;return;}
+  st.retry=setTimeout(function(){st.retry=0;if(!im.isConnected||source(im)!==st.expected)return;
+   var next=st.queue[st.index++];
+   // El último intento repite la URL real, evitando una respuesta de error en caché.
+   if(st.index===st.queue.length){try{var u=new URL(next,location.href);if(/^https?:$/.test(u.protocol)&&/(^|\.)drive\.google\.com$/i.test(u.hostname)){u.searchParams.set('_teus_retry',String(Date.now()));next=u.href;}}catch(e){}}
+   st.expected=next;im.src=next;arm(im,st);
+  },st.index===0?350:900);
+ }
+ document.addEventListener('error',function(e){if(managed(e.target))fail(e.target);},true);
+ document.addEventListener('load',function(e){var im=e.target;if(!managed(im))return;var st=state(im);clear(st);st.done=true;},true);
+ var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){var im=entry.target;if(managed(im)&&source(im)!==placeholder){var st=state(im);if(!im.complete)arm(im,st);else if(!im.naturalWidth)fail(im);}}});}):null;
+ function watch(im){if(!managed(im)||source(im)===placeholder)return;var st=state(im);if(observer)observer.observe(im);if(im.complete){if(im.naturalWidth){clear(st);st.done=true;}else fail(im);}else if(!observer||im.loading!=='lazy')arm(im,st);}
+ function scan(node){if(node.nodeType!==1)return;if(node.tagName==='IMG')watch(node);else if(node.querySelectorAll)Array.prototype.forEach.call(node.querySelectorAll('img'),watch);}
+ new MutationObserver(function(records){records.forEach(function(r){if(r.type==='attributes'){watch(r.target);return;}Array.prototype.forEach.call(r.addedNodes,scan);Array.prototype.forEach.call(r.removedNodes,function(n){if(n.nodeType!==1)return;var list=n.tagName==='IMG'?[n]:n.querySelectorAll('img');Array.prototype.forEach.call(list,function(im){if(!im.isConnected){if(observer)observer.unobserve(im);var st=states.get(im);if(st)clear(st);states.delete(im);}});});});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+ document.addEventListener('DOMContentLoaded',function(){scan(document.documentElement);});
+})();
+</script>
+
 </head>
 <body>
 
@@ -2755,7 +2810,7 @@ body.admin-mode .admin-field.admin-edited-photo-field{
 <div id="descModal" class="modal"><div class="modal-content" style="max-width:500px;"><div class="modal-header"><span class="close-modal" id="closeDescModal">&times;</span></div><div style="padding:20px;"><h3>Descripción</h3><div id="descText"></div></div></div></div>
 <div id="imageModal" class="modal lightbox-modal" style="display:none;">
     <button class="close-lightbox" id="closeImageModal">&times;</button>
-    <div class="lightbox-content"><img id="lightboxImage" src="" alt="Vista ampliada, usa dos dedos para acercar"></div>
+    <div class="lightbox-content"><img id="lightboxImage" alt="Vista ampliada, usa dos dedos para acercar"></div>
 </div>
 <div id="orderModal" class="modal">
     <div class="modal-content teus-checkout-modal">
@@ -2830,7 +2885,7 @@ function getProductThumb(url, width=420) {
 function teusThumbMarkup(full, alt, width=420) {
     const source=escapeHtml(getProductThumb(full,width));
     const original=escapeHtml(full||'');
-    return `<img src="${source}" data-teus-original="${original}" loading="lazy" decoding="async" alt="${escapeHtml(alt||'Producto')}" onerror="if(!this.dataset.teusFallback){this.dataset.teusFallback='1';this.src=this.dataset.teusOriginal;}">`;
+    return `<img src="${source}" data-teus-original="${original}" loading="lazy" decoding="async" alt="${escapeHtml(alt||'Producto')}">`;
 }
 function getVisualPrice(price) {
     const before = price * (1 + VISUAL_DISCOUNT / 100);
@@ -3335,7 +3390,7 @@ function renderSearchSuggestions(term){
     const products=allProducts.map(p=>({p,score:productSearchScore(p,q)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.nombre.localeCompare(b.p.nombre,'es')).slice(0,7);
     let items='';
     cats.slice(0,2).forEach(({cat})=>{items+=`<div class="search-suggestion category-hit" data-kind="category" data-value="${escapeHtml(cat)}"><span class="s-icon"><i class="fas fa-list"></i></span><span class="s-copy"><span class="s-name">${escapeHtml(cat)}</span><span class="s-section">Ver categoría</span></span></div>`;});
-    products.slice(0,8).forEach(({p})=>{items+=`<div class="search-suggestion" data-kind="product" data-name="${escapeHtml(p.nombre)}" data-section="${escapeHtml(p.seccion)}">${p.imagen?`<img class="s-img" src="${escapeHtml(getProductThumb(p.imagen,160))}" data-teus-original="${escapeHtml(p.imagen)}" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.teusFallback){this.dataset.teusFallback='1';this.src=this.dataset.teusOriginal;}">`:'<span class="s-icon"><i class="fas fa-search"></i></span>'}<span class="s-copy"><span class="s-name">${escapeHtml(p.nombre)}</span><span class="s-section">${escapeHtml(p.seccion)}</span></span></div>`;});
+    products.slice(0,8).forEach(({p})=>{items+=`<div class="search-suggestion" data-kind="product" data-name="${escapeHtml(p.nombre)}" data-section="${escapeHtml(p.seccion)}">${p.imagen?`<img class="s-img" src="${escapeHtml(getProductThumb(p.imagen,160))}" data-teus-original="${escapeHtml(p.imagen)}" alt="" loading="lazy" decoding="async">`:'<span class="s-icon"><i class="fas fa-search"></i></span>'}<span class="s-copy"><span class="s-name">${escapeHtml(p.nombre)}</span><span class="s-section">${escapeHtml(p.seccion)}</span></span></div>`;});
     box.innerHTML=items?`<div class="search-suggestion-strip">${items}</div>`:`<div class="search-suggestion-empty">No encontramos coincidencias para “${escapeHtml(q)}”.</div>`;
     box.classList.add('open');searchSuggestionIndex=-1;
     box.querySelectorAll('.search-suggestion').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault();selectSearchSuggestion(el);}));
@@ -3435,7 +3490,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             const li=document.createElement('li');li.className='teus-v69-cat';
             const foto=allProducts.find(p=>p.seccion===cat && (p.imagenEditada||p.imagen));
             const raw=foto&&(foto.imagenEditada||foto.imagen)||'';
-            if(raw){const im=document.createElement('img');im.className='teus-v69-cat-photo';im.src=raw;im.alt='';im.loading='lazy';im.onerror=()=>{const placeholder=document.createElement('span');placeholder.className='teus-v69-cat-placeholder';placeholder.innerHTML='<i class="fas fa-box-open"></i>';im.replaceWith(placeholder)};li.appendChild(im);}
+            if(raw){const im=document.createElement('img');im.className='teus-v69-cat-photo';im.src=raw;im.alt='';im.loading='lazy';li.appendChild(im);}
             else{const placeholder=document.createElement('span');placeholder.className='teus-v69-cat-placeholder';placeholder.innerHTML='<i class="fas fa-box-open"></i>';li.appendChild(placeholder);}
             const label=document.createElement('span');label.className='teus-v69-cat-name';label.textContent=cat;li.appendChild(label);
             const arrow=document.createElement('i');arrow.className='fas fa-chevron-right teus-v69-cat-chevron';arrow.setAttribute('aria-hidden','true');li.appendChild(arrow);
@@ -4083,7 +4138,7 @@ function updateCartUI() {
         if(window.innerWidth<=768){
             // V70: las fotos son las de los productos del carrito real. Una cápsula discreta, sin interrumpir la navegación.
             const conFoto=cart.filter(it=>it&&it.image).slice(0,2);
-            const imagenes=conFoto.map(it=>'<img class="teus-v70-thumb" src="'+escapeHtml(it.image)+'" alt="" loading="eager" onerror="this.style.display=\'none\'">').join('');
+            const imagenes=conFoto.map(it=>'<img class="teus-v70-thumb" src="'+escapeHtml(it.image)+'" alt="" loading="eager">').join('');
             const miniaturas=imagenes||'<span class="teus-v70-thumb teus-v70-thumb-missing"><i class="fas fa-shopping-bag"></i></span>';
             accesoPedido.innerHTML='<span class="teus-v70-thumbs" aria-hidden="true">'+miniaturas+'</span><span class="teus-v70-label">Mi pedido ('+units+')</span><i class="fas fa-chevron-right teus-v70-next" aria-hidden="true"></i>';
         }else{
