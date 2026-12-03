@@ -1,4 +1,4 @@
-<!-- Todoenuno Store · Catálogo Público V68 · sincronización incremental sin recargar vista ni carrito -->
+<!-- Todoenuno Store · Catálogo Público V69 · categorías con fotos y cierre de compra visible sin recargar vista ni carrito -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2454,6 +2454,42 @@ body.admin-mode .admin-field.admin-edited-photo-field{
 }
 @media (prefers-reduced-motion:reduce){#floatingCheckoutBtn.floating-checkout{animation:none !important;}}
 </style>
+
+<style id="teus-v69-categorias-y-checkout">
+/* V69: menú con anclaje al viewport, sin heredar posición de scroll de otras vistas */
+#categorySidebar.category-sidebar{
+ position:fixed!important;top:0!important;bottom:0!important;left:0!important;
+ width:min(84vw,340px)!important;max-width:340px!important;height:100dvh!important;
+ max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:contain;
+ padding:0!important;z-index:12050!important;background:#fff!important;
+ display:flex!important;flex-direction:column!important;
+ transform:translate3d(-104%,0,0)!important;transition:transform .22s ease!important;
+ -webkit-overflow-scrolling:touch;
+}
+#categorySidebar.category-sidebar.open{transform:translate3d(0,0,0)!important;}
+#categoryOverlay.overlay{z-index:12049!important;}
+#categorySidebar .teus-v69-menu-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 15px 13px;border-bottom:1px solid #e6eaf0;background:#fff;}
+#categorySidebar .teus-v69-menu-head h3{padding:0;margin:0;border:0;font-size:16px;font-weight:800;line-height:1.2;color:#203040;}
+#categorySidebar .teus-v69-menu-close{border:0;background:#eff2f6;color:#293b4b;border-radius:50%;width:36px;height:36px;min-width:36px;font-size:18px;cursor:pointer;display:grid;place-items:center;}
+#categorySidebar #categoryList{flex:1 1 auto;min-height:0;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:5px 8px 24px!important;margin:0!important;list-style:none;}
+#categorySidebar #categoryList li.teus-v69-cat{display:flex!important;align-items:center!important;gap:11px!important;min-height:66px!important;padding:9px 7px!important;border-bottom:1px solid #eff1f5!important;margin:0!important;font-size:12.5px!important;font-weight:700!important;line-height:1.3!important;color:#263544!important;cursor:pointer;}
+#categorySidebar #categoryList li.teus-v69-cat:active{background:#fff5dd!important;}
+#categorySidebar .teus-v69-cat-photo{flex:0 0 48px;width:48px;height:48px;border-radius:8px;object-fit:cover;background:#f3f6f9;border:1px solid #e7edf2;}
+#categorySidebar .teus-v69-cat-placeholder{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:8px;background:#f1f4f7;color:#81909d;}
+#categorySidebar .teus-v69-cat-name{min-width:0;flex:1;overflow-wrap:anywhere;}
+#categorySidebar .teus-v69-cat-chevron{color:#9aa6b2;font-size:11px;flex:0 0 auto;}
+/* CTA móvil: comunicar explícitamente que el siguiente paso es el formulario */
+@media(max-width:768px){
+ #floatingCheckoutBtn.floating-checkout{position:fixed!important;top:auto!important;bottom:calc(106px + env(safe-area-inset-bottom,0px))!important;left:12px!important;right:12px!important;width:calc(100% - 24px)!important;max-width:490px!important;min-height:67px!important;padding:9px 15px!important;display:none;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;border-radius:15px!important;background:#ffd814!important;color:#151d27!important;border:2px solid #d9aa00!important;box-shadow:0 6px 22px rgba(0,0,0,.22)!important;z-index:10019!important;line-height:1.22!important;animation:none!important;white-space:normal!important;}
+ #floatingCheckoutBtn .teus-v69-cta-title{font-weight:900;font-size:15px;line-height:1.2;text-align:center;}
+ #floatingCheckoutBtn .teus-v69-cta-sub{font-weight:600;font-size:11px;color:#344354;line-height:1.2;text-align:center;}
+ body:not(.teus-v61-quickcheckout):not(.teus-v60-fullcart) #results-view,
+ body:not(.teus-v61-quickcheckout):not(.teus-v60-fullcart) #home-view{padding-bottom:205px!important;}
+ #cartSidebar #sidebarCheckoutBtn{font-weight:900!important;font-size:13px!important;white-space:normal!important;line-height:1.2!important;}
+ .teus-v69-cart-instruction{font-size:12px;color:#31485a;padding:9px 12px;background:#fff8da;border:1px solid #f2dc88;border-radius:9px;line-height:1.4;margin:8px 9px 3px;text-align:center;}
+}
+.teus-v69-checkout-guide{background:#ecfaf3;color:#195e41;border:1px solid #bde5d0;padding:10px 12px;border-radius:10px;margin:7px 0 14px;font-size:12px;font-weight:700;line-height:1.4;}
+</style>
 </head>
 <body>
 
@@ -2488,8 +2524,8 @@ body.admin-mode .admin-field.admin-edited-photo-field{
 </header>
 
 <div class="overlay" id="categoryOverlay"></div>
-<div class="category-sidebar" id="categorySidebar">
-    <h3><i class="fas fa-list"></i> Todas las categorías</h3>
+<div class="category-sidebar" id="categorySidebar" role="dialog" aria-modal="true" aria-label="Todas las categorías">
+    <div class="teus-v69-menu-head"><h3><i class="fas fa-list"></i> Todas las categorías</h3><button type="button" class="teus-v69-menu-close" id="teusV69CloseCategories" aria-label="Cerrar categorías"><i class="fas fa-times"></i></button></div>
     <ul id="categoryList"></ul>
 </div>
 
@@ -2524,6 +2560,7 @@ body.admin-mode .admin-field.admin-edited-photo-field{
     <h3>Mi Pedido <button class="close-cart-mobile" id="closeCartMobileBtn" aria-label="Cerrar"><i class="fas fa-times"></i></button></h3>
     <div class="cart-items-container"><div id="cartItemsList">Carrito vacío</div></div>
     <div class="cart-total" id="cartTotalSidebar">Total: Bs 0.00</div>
+    <div class="teus-v69-cart-instruction" id="teusV69CartInstruction" hidden>✓ Tus productos ya están agregados. <strong>El siguiente paso es completar tus datos para enviar el pedido.</strong></div>
     <button type="button" class="checkout-btn" id="sidebarCheckoutBtn">Ver carrito</button>
 </div>
 <div class="cart-toggle-btn" id="cartToggleBtn" aria-label="Ver resumen de mi pedido" title="Ver resumen de mi pedido">
@@ -3295,7 +3332,16 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
         const uniqueCategories=[...new Set(allProducts.map(p=>p.seccion))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}));
         homeCategoryOrder=uniqueCategories;homeCache={};
         const catList=document.getElementById('categoryList');catList.innerHTML='';
-        uniqueCategories.forEach(cat=>{const li=document.createElement('li');li.textContent=cat;li.onclick=()=>{closeCategorySidebar();navigateToCategory(cat)};catList.appendChild(li)});
+        uniqueCategories.forEach(cat=>{
+            const li=document.createElement('li');li.className='teus-v69-cat';
+            const foto=allProducts.find(p=>p.seccion===cat && (p.imagenEditada||p.imagen));
+            const raw=foto&&(foto.imagenEditada||foto.imagen)||'';
+            if(raw){const im=document.createElement('img');im.className='teus-v69-cat-photo';im.src=raw;im.alt='';im.loading='lazy';im.onerror=()=>{const placeholder=document.createElement('span');placeholder.className='teus-v69-cat-placeholder';placeholder.innerHTML='<i class="fas fa-box-open"></i>';im.replaceWith(placeholder)};li.appendChild(im);}
+            else{const placeholder=document.createElement('span');placeholder.className='teus-v69-cat-placeholder';placeholder.innerHTML='<i class="fas fa-box-open"></i>';li.appendChild(placeholder);}
+            const label=document.createElement('span');label.className='teus-v69-cat-name';label.textContent=cat;li.appendChild(label);
+            const arrow=document.createElement('i');arrow.className='fas fa-chevron-right teus-v69-cat-chevron';arrow.setAttribute('aria-hidden','true');li.appendChild(arrow);
+            li.onclick=()=>{closeCategorySidebar();navigateToCategory(cat)};catList.appendChild(li)
+        });
         if (actualizacionSuaveV68) {
             // No reconstruir Inicio ni forzar navegación: renderizar ÚNICAMENTE la vista visible.
             // Esto evita saltos de página, reseteo del buscador y pérdida del scroll.
@@ -3918,6 +3964,7 @@ function updateCartUI() {
         document.getElementById('mobileCartCount').innerText = '0';
         document.getElementById('cartToggleBtn').classList.remove('teus-carrito-con-productos');
         document.getElementById('floatingCheckoutBtn').style.display = 'none';
+        const aviso=document.getElementById('teusV69CartInstruction');if(aviso)aviso.hidden=true;
         return;
     }
     let html = '';
@@ -3927,17 +3974,20 @@ function updateCartUI() {
         html += `<div class="teus-cart-item">${img}<div class="teus-cart-info"><div class="teus-cart-qty"><button type="button" class="cart-minus" data-idx="${idx}" aria-label="Restar">${item.qty<=1?'🗑':'−'}</button><span>${item.qty}</span><button type="button" class="cart-plus" data-idx="${idx}" aria-label="Sumar">+</button></div></div></div>`;
     });
     container.innerHTML = html;
+    const aviso=document.getElementById('teusV69CartInstruction');if(aviso)aviso.hidden=window.innerWidth>768;
     document.getElementById('cartTotalSidebar').innerText = `Subtotal: Bs ${total.toFixed(2)}`;
     document.getElementById('cartCountBadge').innerText = units;
     document.getElementById('mobileCartCount').innerText = units;
     document.getElementById('cartToggleBtn').classList.toggle('teus-carrito-con-productos', units > 0);
     const accesoPedido=document.getElementById('floatingCheckoutBtn');
     if(accesoPedido){
-        accesoPedido.textContent = window.innerWidth<=768
-            ? '🛍️ Mi pedido (' + units + ')'
-            : '🛒 Ver mi pedido (' + units + ') · Bs ' + total.toFixed(2);
+        if(window.innerWidth<=768){
+            accesoPedido.innerHTML='<span class="teus-v69-cta-title"><i class="fas fa-check-circle" aria-hidden="true"></i> FINALIZAR MI PEDIDO ('+units+')</span><span class="teus-v69-cta-sub">Completa tus datos para enviarlo por WhatsApp <i class="fas fa-arrow-right" aria-hidden="true"></i></span>';
+        }else{
+            accesoPedido.textContent='🛒 Ver mi pedido ('+units+') · Bs '+total.toFixed(2);
+        }
         accesoPedido.setAttribute('aria-label', (window.innerWidth<=768 ? 'Abrir mi pedido' : 'Ver mi pedido') + ' con '+units+' artículos, total '+total.toFixed(2)+' bolivianos');
-        accesoPedido.style.display = (typeof teusCurrentMainView !== 'undefined' && teusCurrentMainView === 'cart') || document.getElementById('fullCartView')?.style.display === 'block' ? 'none' : 'block';
+        accesoPedido.style.display = (typeof teusCurrentMainView !== 'undefined' && teusCurrentMainView === 'cart') || document.getElementById('fullCartView')?.style.display === 'block' ? 'none' : (window.innerWidth<=768?'flex':'block');
     }
     container.querySelectorAll('.cart-minus').forEach(b=>b.onclick=()=>changeCartQty(+b.dataset.idx,-1));
     container.querySelectorAll('.cart-plus').forEach(b=>b.onclick=()=>changeCartQty(+b.dataset.idx,1));
@@ -4010,7 +4060,7 @@ function configurarFormularioPedido() {
 }
 // ========== HELPERS MODALES ==========
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-function openCategorySidebar() { document.getElementById('categorySidebar').classList.add('open'); document.getElementById('categoryOverlay').classList.add('show'); }
+function openCategorySidebar() { const panel=document.getElementById('categorySidebar');panel.scrollTop=0;const list=document.getElementById('categoryList');if(list)list.scrollTop=0;panel.classList.add('open');document.getElementById('categoryOverlay').classList.add('show'); }
 function closeCategorySidebar() { document.getElementById('categorySidebar').classList.remove('open'); document.getElementById('categoryOverlay').classList.remove('show'); }
 
 // ========== COPIAR ENLACE ==========
@@ -4603,6 +4653,13 @@ function teusAbrirCompraMovilV61(ev){
     openFullCartView();
     document.body.classList.add('teus-v61-quickcheckout');
     document.getElementById('inlineCheckout').style.display='block';
+    const form=document.getElementById('inlineCheckout');
+    if(form && !form.querySelector('.teus-v69-checkout-guide')){
+      const guide=document.createElement('div');guide.className='teus-v69-checkout-guide';
+      guide.innerHTML='<i class="fas fa-check-circle"></i> Tus productos están listos. Ahora completa tus datos y toca el botón para enviar tu pedido por WhatsApp.';
+      const card=form.querySelector('.teus-inline-checkout-card');
+      if(card)card.insertBefore(guide,card.children[1]||null);
+    }
     teusRenderMobileReviewV61();
     const h=document.getElementById('mainHeader');
     if(h) h.classList.remove('header-hidden');
@@ -4633,7 +4690,7 @@ function teusAbrirCompraMovilV61(ev){
 
 document.getElementById('floatingCheckoutBtn').onclick = (event) => {
     if (!cart.length) return;
-    if(window.innerWidth<=768) teusAbrirMiniPedidoV62(event);
+    if(window.innerWidth<=768) teusAbrirCompraMovilV61(event);
     else openFullCartView(event);
 };
 
@@ -5068,6 +5125,14 @@ function teusMinimizarPedidoV62(){
    });
  }
  window.teusRenderRecommendationsV50=render;
+})();
+</script>
+<script id="teus-v69-menu-accessibility">
+(function(){
+ var close=document.getElementById('teusV69CloseCategories');
+ if(close)close.addEventListener('click',function(){closeCategorySidebar();document.getElementById('menuIcon')?.focus();});
+ var overlay=document.getElementById('categoryOverlay');
+ if(overlay)overlay.addEventListener('click',closeCategorySidebar);
 })();
 </script>
 </body>
