@@ -1,13 +1,13 @@
-<!-- Todoenuno Store · Catálogo Público V72 · recuperación de fotografías y carrito de cristal V71 -->
+<!-- Todoenuno Store · Catálogo Público V73 · skeleton de fotografías y miniaturas estables -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V72</title>
+    <title>Todoenuno Store | Catálogo Mayorista V73</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="72-recuperacion-fotografias">
+    <meta name="teus-version" content="73-skeleton-fotografias">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -2590,11 +2590,33 @@ body.admin-mode .admin-field.admin-edited-photo-field{
  #cartSidebar.cart-sidebar{right:8px!important;width:190px!important;max-width:190px!important;}
 }
 </style>
-<style id="teus-v72-photo-css">
-img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!important; mix-blend-mode:normal!important; }
-.hero-slide img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!important; }
+<style id="teus-v73-photo-css">
+/* Skeleton local: conserva la caja y oculta el icono nativo de error incluso durante los reintentos. */
+img[src]:not([src=""]):not(.teus-v73-ready){
+ content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3C/svg%3E") !important;
+ color:transparent!important;
+ background:#e7eaee!important;
+ background-image:linear-gradient(105deg,#e7eaee 25%,#f6f7f8 48%,#e7eaee 73%)!important;
+ background-size:220% 100%!important;
+ animation:teus-v73-shimmer 1.5s linear infinite!important;
+ mix-blend-mode:normal!important;
+}
+@keyframes teus-v73-shimmer{0%{background-position:200% 0}100%{background-position:-20% 0}}
+img.teus-v72-unavailable{object-fit:contain!important;background:#f3f4f5!important;mix-blend-mode:normal!important;}
+/* El banner tiene su propio skeleton por diapositiva; no superponer el efecto global sobre fotos listas. */
+.hero .hero-slides::after{display:none!important;}
+.hero-slide{background:#e7eaee;}
+.hero-slide img{width:100%!important;height:100%!important;}
+@media(max-width:768px){
+ #floatingCheckoutBtn.floating-checkout{border-radius:15px!important;min-height:46px!important;gap:6px!important;max-width:calc(100vw - 24px)!important;animation:none!important;transform:none!important;}
+ #floatingCheckoutBtn .teus-v70-thumbs{gap:3px!important;}
+ #floatingCheckoutBtn .teus-v70-thumb{width:30px!important;height:30px!important;flex:0 0 30px!important;border-radius:6px!important;object-fit:contain!important;margin:0!important;}
+ #floatingCheckoutBtn .teus-v70-label{white-space:nowrap!important;max-width:none!important;}
+ #floatingCheckoutBtn .teus-v70-thumb+.teus-v70-thumb{margin-left:0!important;}
+}
+@media(prefers-reduced-motion:reduce){img[src]:not(.teus-v73-ready){animation:none!important;}}
 </style>
-<script id="teus-v72-photo-recovery">
+<script id="teus-v73-photo-recovery">
 (function(){
  var states=new WeakMap();
  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" rx="12" fill="#f3f4f5"/><g fill="none" stroke="#a2aab2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="126" y="82" width="68" height="58" rx="7"/><circle cx="145" cy="99" r="5"/><path d="M130 132l18-18 13 12 12-16 17 22"/></g></svg>';
@@ -2620,14 +2642,15 @@ img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!impo
  function clear(st){if(st.timer)clearTimeout(st.timer);if(st.retry)clearTimeout(st.retry);st.timer=st.retry=0;}
  function state(im){
   var raw=source(im),st=states.get(im);
-  if(!st||st.expected!==raw){if(st)clear(st);st={expected:raw,queue:candidates(im,raw),index:0,timer:0,retry:0,done:false};states.set(im,st);im.classList.remove('teus-v72-unavailable');}
+  if(!st||st.expected!==raw){if(st)clear(st);st={expected:raw,queue:candidates(im,raw),index:0,timer:0,retry:0,done:false};states.set(im,st);im.classList.remove('teus-v72-unavailable','teus-v73-ready');im.classList.add('teus-v73-pending');im.setAttribute('aria-busy','true');}
   return st;
  }
+ function ready(im,st){clear(st);st.done=true;im.classList.remove('teus-v73-pending');im.classList.add('teus-v73-ready');im.removeAttribute('aria-busy');}
  function arm(im,st){if(st.done||st.timer||st.retry)return;st.timer=setTimeout(function(){st.timer=0;if(im.isConnected&&source(im)===st.expected&&!im.naturalWidth)fail(im);},15000);}
  function fail(im){
   if(!managed(im)||source(im)===placeholder)return;
-  var st=state(im);if(st.done||st.retry)return;clear(st);
-  if(st.index>=st.queue.length){st.done=true;st.expected=placeholder;im.classList.add('teus-v72-unavailable');im.src=placeholder;return;}
+  var st=state(im);if(st.done||st.retry)return;clear(st);im.classList.remove('teus-v73-ready');im.classList.add('teus-v73-pending');im.setAttribute('aria-busy','true');
+  if(st.index>=st.queue.length){st.done=true;st.expected=placeholder;im.classList.add('teus-v72-unavailable');im.src=placeholder;ready(im,st);return;}
   st.retry=setTimeout(function(){st.retry=0;if(!im.isConnected||source(im)!==st.expected)return;
    var next=st.queue[st.index++];
    // El último intento repite la URL real, evitando una respuesta de error en caché.
@@ -2636,9 +2659,9 @@ img.teus-v72-unavailable { object-fit:contain!important; background:#f3f4f5!impo
   },st.index===0?350:900);
  }
  document.addEventListener('error',function(e){if(managed(e.target))fail(e.target);},true);
- document.addEventListener('load',function(e){var im=e.target;if(!managed(im))return;var st=state(im);clear(st);st.done=true;},true);
- var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){var im=entry.target;if(managed(im)&&source(im)!==placeholder){var st=state(im);if(!im.complete)arm(im,st);else if(!im.naturalWidth)fail(im);}}});}):null;
- function watch(im){if(!managed(im)||source(im)===placeholder)return;var st=state(im);if(observer)observer.observe(im);if(im.complete){if(im.naturalWidth){clear(st);st.done=true;}else fail(im);}else if(!observer||im.loading!=='lazy')arm(im,st);}
+ document.addEventListener('load',function(e){var im=e.target;if(!managed(im))return;if(source(im)===placeholder)return;var st=state(im);if(im.naturalWidth)ready(im,st);},true);
+ var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){var im=entry.target;if(managed(im)&&source(im)!==placeholder){var st=state(im);if(!im.complete)arm(im,st);else if(!im.naturalWidth)fail(im);else ready(im,st);}}});}):null;
+ function watch(im){if(!managed(im)||source(im)===placeholder)return;var st=state(im);if(observer)observer.observe(im);if(im.complete){if(im.naturalWidth){ready(im,st);}else fail(im);}else if(!observer||im.loading!=='lazy')arm(im,st);}
  function scan(node){if(node.nodeType!==1)return;if(node.tagName==='IMG')watch(node);else if(node.querySelectorAll)Array.prototype.forEach.call(node.querySelectorAll('img'),watch);}
  new MutationObserver(function(records){records.forEach(function(r){if(r.type==='attributes'){watch(r.target);return;}Array.prototype.forEach.call(r.addedNodes,scan);Array.prototype.forEach.call(r.removedNodes,function(n){if(n.nodeType!==1)return;var list=n.tagName==='IMG'?[n]:n.querySelectorAll('img');Array.prototype.forEach.call(list,function(im){if(!im.isConnected){if(observer)observer.unobserve(im);var st=states.get(im);if(st)clear(st);states.delete(im);}});});});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
  document.addEventListener('DOMContentLoaded',function(){scan(document.documentElement);});
@@ -3490,7 +3513,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             const li=document.createElement('li');li.className='teus-v69-cat';
             const foto=allProducts.find(p=>p.seccion===cat && (p.imagenEditada||p.imagen));
             const raw=foto&&(foto.imagenEditada||foto.imagen)||'';
-            if(raw){const im=document.createElement('img');im.className='teus-v69-cat-photo';im.src=raw;im.alt='';im.loading='lazy';li.appendChild(im);}
+            if(raw){const im=document.createElement('img');im.className='teus-v69-cat-photo';im.setAttribute('data-teus-original',raw);im.src=getProductThumb(raw,160);im.alt='';im.loading='lazy';li.appendChild(im);}
             else{const placeholder=document.createElement('span');placeholder.className='teus-v69-cat-placeholder';placeholder.innerHTML='<i class="fas fa-box-open"></i>';li.appendChild(placeholder);}
             const label=document.createElement('span');label.className='teus-v69-cat-name';label.textContent=cat;li.appendChild(label);
             const arrow=document.createElement('i');arrow.className='fas fa-chevron-right teus-v69-cat-chevron';arrow.setAttribute('aria-hidden','true');li.appendChild(arrow);
@@ -3556,7 +3579,6 @@ function renderHero() {
         const bannerImage = document.createElement('img');
         bannerImage.src = getImageUrl(img);
         bannerImage.addEventListener('load',()=>{if(heroBox)heroBox.classList.add('teus-hero-loaded-v53');},{once:true});
-        bannerImage.addEventListener('error',()=>{if(heroBox)heroBox.classList.add('teus-hero-loaded-v53');},{once:true});
         bannerImage.alt = 'Banner Todoenuno_store';
         bannerImage.decoding = 'async';
         bannerImage.loading = container.children.length === 0 ? 'eager' : 'lazy';
@@ -4138,9 +4160,13 @@ function updateCartUI() {
         if(window.innerWidth<=768){
             // V70: las fotos son las de los productos del carrito real. Una cápsula discreta, sin interrumpir la navegación.
             const conFoto=cart.filter(it=>it&&it.image).slice(0,2);
-            const imagenes=conFoto.map(it=>'<img class="teus-v70-thumb" src="'+escapeHtml(it.image)+'" alt="" loading="eager">').join('');
+            const imagenes=conFoto.map(it=>'<img class="teus-v70-thumb" src="'+escapeHtml(getProductThumb(it.image,120))+'" data-teus-original="'+escapeHtml(it.image)+'" alt="" loading="eager">').join('');
             const miniaturas=imagenes||'<span class="teus-v70-thumb teus-v70-thumb-missing"><i class="fas fa-shopping-bag"></i></span>';
+            const thumbKey=JSON.stringify(conFoto.map(it=>it.image));
+            if(accesoPedido.getAttribute('data-teus-v73-thumbs')!==thumbKey||!accesoPedido.querySelector('.teus-v70-label')){
             accesoPedido.innerHTML='<span class="teus-v70-thumbs" aria-hidden="true">'+miniaturas+'</span><span class="teus-v70-label">Mi pedido ('+units+')</span><i class="fas fa-chevron-right teus-v70-next" aria-hidden="true"></i>';
+            accesoPedido.setAttribute('data-teus-v73-thumbs',thumbKey);
+            }else{accesoPedido.querySelector('.teus-v70-label').textContent='Mi pedido ('+units+')';}
         }else{
             accesoPedido.textContent='🛒 Ver mi pedido ('+units+') · Bs '+total.toFixed(2);
         }
