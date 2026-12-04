@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V3</title>
+    <title>Todoenuno Store | Catálogo Minorista V4</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
     <meta name="teus-version" content="minorista-v3">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
@@ -2890,6 +2890,7 @@ body.teus-minorista-v1 .category-price-before,body.teus-minorista-v1 .category-s
             </div>
           </div>
         </div>
+<section style="margin-top:20px;padding:14px;border:1px solid #ddd;border-radius:12px;background:#fafafa"><label for="teusCoupon" style="font-weight:bold;font-size:14px">¿Tienes un código de descuento?</label><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="teusCoupon" maxlength="40" placeholder="Ingresa tu código" style="flex:1;min-width:120px;padding:10px;border:1px solid #bbb;border-radius:8px;text-transform:uppercase"><button type="button" id="teusCouponApply" style="border:1px solid #ccc;border-radius:20px;padding:9px 15px;background:white;cursor:pointer">Aplicar</button><button type="button" id="teusCouponRemove" hidden style="border:0;background:none;color:#007185">Quitar</button></div><p id="teusCouponStatus" role="status" style="font-size:13px;margin-top:8px"></p><div id="teusCouponSummary" hidden style="font-size:14px;margin-top:8px;color:#166534"></div></section>
         <div class="teus-inline-final"><div><span>Total del pedido</span><strong id="inlineCheckoutTotal">Bs 0.00</strong></div><button type="submit"><i class="fab fa-whatsapp"></i> Continuar pedido por WhatsApp</button></div>
       </form>
     </div>
@@ -4683,10 +4684,25 @@ function closeFullCartView(){
 const teusSidebarCheckoutBtn=document.getElementById('sidebarCheckoutBtn');
 teusSidebarCheckoutBtn.addEventListener('click', function(e){if(window.innerWidth<=768) teusAbrirCompraMovilV61(e); else openFullCartView(e);}, true);
 document.getElementById('continueShoppingBtn').onclick = closeFullCartView;
+const TEUS_COUPON_API='https://script.google.com/macros/s/AKfycbwww1lmCT-KxJSz5nGlgid8RVOdq90Q8Kkn0KbDMPjRPFxvFwWRCNe14J2xofNEb8d3/exec';
+let teusCouponQuote=null,teusCouponBusy=false,teusCouponOrder='',teusCouponRequest=0;
+function teusCouponLines(){return cart.map(x=>({id_item:x.idItem,modalidad:x.modalidad,cantidad:Number(x.qty)}));}
+function teusCouponKey(){return JSON.stringify([teusCouponLines(),document.getElementById('inlinePhone').value.trim(),document.getElementById('teusCoupon').value.trim().toUpperCase()]);}
+function teusCouponStatus(t,error){const el=document.getElementById('teusCouponStatus');el.textContent=t;el.style.color=error?'#b12704':'#166534';}
+function teusCouponReset(){teusCouponRequest++;teusCouponQuote=null;teusCouponOrder='';updateInlineCheckoutTotal();}
+async function teusCouponCall(action,order){const p={accion:action,codigo:document.getElementById('teusCoupon').value.trim().toUpperCase(),telefono:document.getElementById('inlinePhone').value.trim(),nombre:document.getElementById('inlineFullName').value.trim(),lineas:teusCouponLines(),id_pedido:order||''};const r=await fetch(TEUS_COUPON_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)});const d=await r.json();if(!d.ok)throw Error(d.error||'No se pudo validar el código');return d;}
+function teusCouponSubtotal(){return Math.round(cart.reduce((a,x)=>a+(Number(x.unitPrice)||0)*(Number(x.qty)||1),0)*100)/100;}
 function updateInlineCheckoutTotal(){
-    let total=0; cart.forEach(item=>total+=(Number(item.unitPrice)||0)*(Number(item.qty)||1));
-    const el=document.getElementById('inlineCheckoutTotal'); if(el) el.textContent=`Bs ${total.toFixed(2)}`;
+    const total=teusCouponSubtotal();
+    if(teusCouponQuote&&(teusCouponQuote.key!==teusCouponKey()||teusCouponQuote.subtotal!==total)){teusCouponQuote=null;teusCouponOrder='';teusCouponStatus('Tu pedido cambió. Vuelve a aplicar el código.',true);}
+    const q=teusCouponQuote,el=document.getElementById('inlineCheckoutTotal');if(el)el.textContent=`Bs ${(q?q.total:total).toFixed(2)}`;
+    const sum=document.getElementById('teusCouponSummary');sum.hidden=!q;sum.textContent=q?`Subtotal: Bs ${total.toFixed(2)} · Descuento (${q.porcentaje}%): − Bs ${q.descuento.toFixed(2)}`:'';document.getElementById('teusCouponRemove').hidden=!q;
 }
+document.getElementById('teusCoupon').addEventListener('input',()=>{teusCouponReset();teusCouponStatus('',false);});
+document.getElementById('inlinePhone').addEventListener('input',()=>{if(teusCouponQuote){teusCouponReset();teusCouponStatus('Vuelve a aplicar el código con tu celular.',true);}});
+document.getElementById('teusCouponRemove').onclick=()=>{document.getElementById('teusCoupon').value='';teusCouponReset();teusCouponStatus('',false);};
+document.getElementById('teusCouponApply').onclick=async function(){if(teusCouponBusy)return;const seq=++teusCouponRequest,key=teusCouponKey();teusCouponQuote=null;teusCouponOrder='';updateInlineCheckoutTotal();this.disabled=true;teusCouponStatus('Validando código…',false);try{const q=await teusCouponCall('validarCupon');if(seq!==teusCouponRequest||key!==teusCouponKey())return;if(q.subtotal!==teusCouponSubtotal())throw Error('Los precios cambiaron. Actualiza el catálogo y revisa tu pedido.');teusCouponQuote={...q,key};teusCouponStatus('Código aplicado correctamente.',false);updateInlineCheckoutTotal();}catch(e){if(seq===teusCouponRequest)teusCouponStatus(e.message,true);}finally{this.disabled=false;}};
+
 function openInlineCheckout(){
     if(!cart.length){alert('Carrito vacío');return;}
     updateInlineCheckoutTotal();
@@ -4827,7 +4843,7 @@ function buildInlineDeliveryForWhatsApp(){
     };
 }
 
-document.getElementById('inlineOrderForm').onsubmit=function(e){
+document.getElementById('inlineOrderForm').onsubmit=async function(e){
     e.preventDefault();
     if(!cart.length){ alert('Carrito vacío'); return; }
 
@@ -4858,8 +4874,16 @@ document.getElementById('inlineOrderForm').onsubmit=function(e){
         subtotal+=(Number(item.price ?? item.unitPrice)||0)*(Number(item.qty)||1);
     });
 
+    if(teusCouponBusy)return;
+    let coupon=null;
+    if(document.getElementById('teusCoupon').value.trim()){
+        if(!teusCouponQuote||teusCouponQuote.key!==teusCouponKey()){teusCouponStatus('Aplica el código antes de continuar o bórralo.',true);return;}
+        const key=teusCouponKey();teusCouponBusy=true;const btn=this.querySelector('button[type="submit"]');btn.disabled=true;
+        try{if(!teusCouponOrder)teusCouponOrder='PED-'+Date.now()+'-'+Math.random().toString(36).slice(2);coupon=await teusCouponCall('registrarCupon',teusCouponOrder);if(key!==teusCouponKey()||coupon.subtotal!==teusCouponSubtotal())throw Error('El pedido cambió. Contacta a la tienda para revisar la reserva.');}catch(err){teusCouponStatus(err.message,true);return;}finally{teusCouponBusy=false;btn.disabled=false;}
+    }
+    const neto=coupon?coupon.total:subtotal;
     let costoEnvio=Number(entrega.costo||0);
-    let total=subtotal+costoEnvio;
+    let total=neto+costoEnvio;
     let mensaje=`PEDIDO AL POR MENOR - Todoenuno_store\n\n`;
     mensaje+=`👤 *Nombre:* ${nombre}\n`;
     mensaje+=`📱 *Teléfono:* ${telefono}\n`;
@@ -4886,7 +4910,7 @@ document.getElementById('inlineOrderForm').onsubmit=function(e){
             mensaje+=`📦 *Modalidad:* Cliente pasa a recoger\n`;
             mensaje+=`📅 *Día de recogida:* ${dia}\n`;
             costoEnvio=0;
-            total=subtotal;
+            total=neto;
             notaEnvio='El cliente pasará a recoger el pedido en tienda. No hay costo de envío.';
         }
     }else{
@@ -4904,12 +4928,13 @@ document.getElementById('inlineOrderForm').onsubmit=function(e){
 
     mensaje+=`\n💰 *Subtotal:* ${subtotal.toFixed(2).replace(/\.00$/,'')} Bs\n`;
 
+    if(coupon)mensaje+=`🎟️ *Código:* ${document.getElementById('teusCoupon').value.trim().toUpperCase()}\n*Descuento (${coupon.porcentaje}%):* Bs ${coupon.descuento.toFixed(2)}\n*Pedido de descuento:* ${coupon.id_pedido}\n`;
     if(dept==='Santa Cruz' && tipo==='recoger'){
         mensaje+=`🚚 *Costo de envío:* Sin costo (cliente recoge)\n`;
-        mensaje+=`💵 *TOTAL:* ${subtotal.toFixed(2).replace(/\.00$/,'')} Bs\n`;
+        mensaje+=`💵 *TOTAL:* ${neto.toFixed(2).replace(/\.00$/,'')} Bs\n`;
     }else if(entrega.costoVariable){
         mensaje+=`🚚 *Costo de envío:* Se cotizará cuando el paquete esté listo\n`;
-        mensaje+=`💵 *TOTAL:* ${subtotal.toFixed(2).replace(/\.00$/,'')} Bs\n`;
+        mensaje+=`💵 *TOTAL:* ${neto.toFixed(2).replace(/\.00$/,'')} Bs\n`;
     }else{
         mensaje+=`🚚 *Costo de envío (hasta terminal):* ${costoEnvio.toFixed(2).replace(/\.00$/,'')} Bs\n`;
         mensaje+=`💵 *TOTAL:* ${total.toFixed(2).replace(/\.00$/,'')} Bs\n`;
@@ -4923,7 +4948,7 @@ document.getElementById('inlineOrderForm').onsubmit=function(e){
     mensaje+=`\n📅 *Fecha:* ${new Date().toLocaleString('es-BO')}`;
 
     try{ if(typeof gtag==='function') gtag('event','pedido_enviado',{event_category:'ecommerce'}); }catch(err){}
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`,'_blank');
+    if(coupon)window.location.href=`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`;else window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`,'_blank');
 };
 
 // ===== V61: compra directa desde celulares (el escritorio conserva sus rutas) =====
