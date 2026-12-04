@@ -1,4 +1,4 @@
-<!-- V79: referencia calculada y diferencia visual en todas las modalidades; sin cambios de precio de venta -->
+<!-- V80: etiquetas comerciales breves; sin cambios en precios de venta -->
 <!-- Todoenuno Store · Catálogo Público V78 · carruseles suaves y fondo limpio -->
 <!DOCTYPE html>
 <html lang="es">
@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V79</title>
+    <title>Todoenuno Store | Catálogo Mayorista V80</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="79-ahorro-referencia-modalidades">
+    <meta name="teus-version" content="80-etiquetas-precios-limpias">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3003,7 +3003,7 @@ function offerExpiryText(p){ const d=parseOfferDate(p.hastaFecha); return d?'Has
 function offerDiscountPercent(p){
     if(!offerIsActive(p) || !offerHasSpecialPrice(p)) return 0;
     const visual=getVisualPrice(p.precioPaquete);
-    const referencia=Number(visual.before)||0;
+    const referencia=Number(p.precioPaquete)||0;
     const oferta=Number(p.precioOferta)||0;
     if(!(referencia>0) || !(oferta>0) || oferta>=referencia) return 0;
     return Math.max(1,Math.round(((referencia-oferta)/referencia)*100));
@@ -3017,16 +3017,17 @@ function publicOfferPriceHtml(p, compact=false){
     // Compartimos los mismos valores de referencia que ya utiliza el resto
     // del catálogo. La referencia del 25% es calculada, no un precio histórico.
     const visual=getVisualPrice(precioBase);
-    const referencia=Number(visual.before)||precioBase;
+    const referencia=precioBase;
     const ahorro=Math.max(0,referencia-actual);
     const bs=n=>'Bs '+Number(n).toFixed(2);
+    if(!especialValido){ return compact ? '' : `<div class="teus-offer-now">Bs ${bs(actual).slice(3)}</div>`; }
     if(compact){
-        return `<div class="teus-offer-saving teus-offer-saving-mini" title="Ahorro frente a precio de referencia calculado">💰 Ahorras: ${bs(ahorro)}</div>`;
+        return `<div class="teus-offer-saving teus-offer-saving-mini" title="Ahorro frente al precio regular">💰 Ahorras: ${bs(ahorro)}</div>`;
     }
     return `<div class="teus-offer-price-detail">
-       <div class="teus-offer-before">Referencia: <del>${bs(referencia)}</del></div>
+       <div class="teus-offer-before">Antes: <del>${bs(referencia)}</del></div>
        <div class="teus-offer-now">Ahora: ${bs(actual)}</div>
-       <div class="teus-offer-saving" title="Ahorro frente a precio de referencia calculado">💰 Ahorras: ${bs(ahorro)}</div>
+       <div class="teus-offer-saving" title="Ahorro frente al precio regular">💰 Ahorras: ${bs(ahorro)}</div>
     </div>`;
 }
 
@@ -3895,9 +3896,9 @@ function renderCategoryProducts(products) {
           if (enOferta) {
             cards += publicOfferPriceHtml(prod, false);
           } else {
-            cards += `<div class="category-price-before" title="Referencia calculada: precio de venta más 25%; no es precio histórico">Ref. calculada: Bs ${visual.before.toFixed(2)}</div>
+            cards += `<div class="category-price-before" title="Referencia calculada: precio de venta más 25%; no es precio histórico">Precio sugerido: Bs ${visual.before.toFixed(2)}</div>
                       <div class="category-price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>
-                      <span class="category-save">💰 Ahorras vs ref. Bs ${visual.save.toFixed(2)}</span>`;
+                      <span class="category-save">💰 Ahorras Bs ${visual.save.toFixed(2)}</span>`;
           }
           cards += `<div class="category-pack">📦 Cantidad: ${teusQtyLabel(prod)}</div>
                     <div class="category-delivery">🚚 Entrega rápida a toda Bolivia</div>
@@ -3988,7 +3989,7 @@ function renderResultsList(products, options = {}) {
         if (disponible) {
             html += `<div class="price-container">${(browsingOfferMode && offerIsActive(prod))
                        ? publicOfferPriceHtml(prod)
-                       : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Ref. calculada: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div><div class="savings-badge">💰 Ahorras vs ref. Bs ${visual.save.toFixed(2)}</div>`}</div>
+                       : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Precio sugerido: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div><div class="savings-badge">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}</div>
                      <div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}<br>🚚 Entrega rápida a toda Bolivia</div>
                      <div class="teus-mobile-cart-direct" data-idx="${i}">
                        <button class="category-add" data-idx="${i}" type="button">Agregar al carrito</button>
@@ -4072,9 +4073,9 @@ window.openProductModal = function(product) {
             ${hasPaquete ? `<div class="price-package">
                 <div class="option-title">📦 ${teusModalLabel(product)}</div>
                 <div class="option-price">
-                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Ref. calculada: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
+                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Precio sugerido: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
                 </div>
-                ${(browsingOfferMode && offerIsActive(product))?'':`<div class="savings-badge-modal">💰 Ahorras vs ref. Bs ${visual.save.toFixed(2)}</div>`}
+                ${(browsingOfferMode && offerIsActive(product))?'':`<div class="savings-badge-modal">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}
                 <div class="option-detail">${teusQtyLabel(product)}</div>
                 <div class="qty-selector">
                     <button class="qty-btn minus-paq" type="button">-</button>
@@ -5399,17 +5400,17 @@ function teusMinimizarPedidoV62(){
       var price=Number(effectivePrice(p))||regular;
       var visual=getVisualPrice(regular);
       var useSpecial=!!(browsingOfferMode && offerIsActive(p) && offerHasSpecialPrice(p));
-      var antes=Number(visual.before)||regular;
+      var antes=useSpecial?regular:(Number(visual.before)||regular);
       var ahorro=Math.max(0,antes-price);
       var unidades=escapeHtml(p.unidadesTexto||'');
-      var antesLabel='Ref. calculada';
+      var antesLabel=useSpecial?'Antes':'Precio sugerido';
       return '<article class="teus-rec-card">'
        +'<div class="teus-rec-photo" data-photo="'+i+'" role="button" tabindex="0" aria-label="Ampliar imagen">'+teusThumbMarkup(p.imagenEditada||p.imagen,p.nombre,500)+'</div>'
        +'<div class="teus-rec-name">'+escapeHtml(p.nombre)+'</div>'
        +'<div class="teus-rec-category">'+escapeHtml(p.seccion)+'</div>'
        +('<div class="teus-rec-before" title="Referencia calculada; no es precio histórico">'+antesLabel+': Bs '+antes.toFixed(2)+'</div>')
        +'<div class="teus-rec-now">Ahora: Bs '+price.toFixed(2)+'</div>'
-       +('<span class="teus-rec-saving">💰 Ahorras vs ref. Bs '+ahorro.toFixed(2)+'</span>')
+       +('<span class="teus-rec-saving">💰 Ahorras Bs '+ahorro.toFixed(2)+'</span>')
        +'<div class="teus-rec-pack">📦 Cantidad: '+unidades+' por '+teusModalLabel(p)+'</div>'
        +'<div class="teus-rec-delivery">🚚 Entrega rápida a toda Bolivia</div>'
        +'<div class="teus-rec-actions"><button class="teus-rec-add" data-add="'+i+'" type="button">Agregar al carrito</button><button class="teus-rec-details" data-details="'+i+'" type="button">Ver descripción</button></div>'
