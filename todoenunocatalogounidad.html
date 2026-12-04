@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V2</title>
+    <title>Todoenuno Store | Catálogo Minorista V3</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="minorista-v2">
+    <meta name="teus-version" content="minorista-v3">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3561,7 +3561,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
         const productos=records.map(r=>{
             const seccion=String(r.seccion||'').trim(), nombreBase=String(r.nombre||'').trim();
             const modalidad=String(r.modalidad||'').toUpperCase();
-            const nombre=nombreBase+(modalidad==='BLIS'?' — POR BLIS':modalidad==='UNIDAD'?' — POR UNIDAD':'');
+            const nombre=nombreBase+(modalidad==='BLIS'?' — POR BLIS':'');
             const precioPaquete=num(r.precio),unidadesTexto=String(r.cantidad||'').trim()||(modalidad==='UNIDAD'?'1 unidad de venta':'');
             const imagenEditadaRaw=String(r.imagenEditada||'').trim();
             const ofertaDia=false, ofertaSemana=false; // Las ofertas de ITEMS corresponden al paquete mayorista.
@@ -3900,9 +3900,9 @@ function renderCategoryProducts(products) {
           if (enOferta) {
             cards += publicOfferPriceHtml(prod, false);
           } else {
-            cards += `<div class="category-price-before" title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</div>
+            cards += `${visual.save>0?`<div class="category-price-before">Antes: Bs ${visual.before.toFixed(2)}</div>`:''}
                       <div class="category-price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>
-                      <span class="category-save">💰 Ahorras Bs ${visual.save.toFixed(2)}</span>`;
+                      ${visual.save>0?`<span class="category-save">💰 Ahorras Bs ${visual.save.toFixed(2)}</span>`:''}`;
           }
           cards += `<div class="category-pack">📦 Cantidad: ${teusQtyLabel(prod)}</div>
                     <div class="category-delivery">🚚 Entrega rápida a toda Bolivia</div>
@@ -3939,7 +3939,7 @@ function renderCategoryProducts(products) {
 
 function teusModalLabel(p){return p&&p.modalidad==='BLIS'?'BLIS':'Unidad';}
 function teusModalPlural(p,q){const t=teusModalLabel(p);return t==='BLIS'?t:t.toLowerCase()+(q===1?'':'s');}
-function teusQtyLabel(p){return escapeHtml(p.unidadesTexto||'')+' por '+teusModalLabel(p);}
+function teusQtyLabel(p){const q=escapeHtml(p.unidadesTexto||'');return p.modalidad==='BLIS'&&!/\bblis(?:ter)?\b/i.test(q)?q+' por BLIS':q;}
 function categoryCartKey(product){ return 'CATMIN1::'+product.idItem+'::'+(product.modalidad||'PAQUETE'); }
 function teusCartPos74(product){
  const key=categoryCartKey(product);
@@ -3993,7 +3993,7 @@ function renderResultsList(products, options = {}) {
         if (disponible) {
             html += `<div class="price-container">${(browsingOfferMode && offerIsActive(prod))
                        ? publicOfferPriceHtml(prod)
-                       : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div><div class="savings-badge">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}</div>
+                       : `${visual.save>0?`<del>Antes: Bs ${visual.before.toFixed(2)}</del>`:''}<div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>${visual.save>0?`<div class="savings-badge">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`:''}`}</div>
                      <div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}<br>🚚 Entrega rápida a toda Bolivia</div>
                      <div class="teus-mobile-cart-direct" data-idx="${i}">
                        <button class="category-add" data-idx="${i}" type="button">Agregar al carrito</button>
@@ -4077,9 +4077,9 @@ window.openProductModal = function(product) {
             ${hasPaquete ? `<div class="price-package">
                 <div class="option-title">📦 ${teusModalLabel(product)}</div>
                 <div class="option-price">
-                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
+                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `${visual.save>0?`<del>Antes: Bs ${visual.before.toFixed(2)}</del>`:''}<div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
                 </div>
-                ${(browsingOfferMode && offerIsActive(product))?'':`<div class="savings-badge-modal">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}
+                ${(browsingOfferMode && offerIsActive(product))||visual.save<=0?'':`<div class="savings-badge-modal">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}
                 <div class="option-detail">${teusQtyLabel(product)}</div>
                 <div class="qty-selector">
                     <button class="qty-btn minus-paq" type="button">-</button>
@@ -4243,7 +4243,7 @@ function normalizeCart(){
     });
 }
 function loadCart() {
-    try { const c = localStorage.getItem('minorCartV1'); if (c) cart = JSON.parse(c) || []; } catch (e) { cart = []; }
+    try { const c = localStorage.getItem('minorCartV1'); if (c) cart = JSON.parse(c) || []; if(Array.isArray(cart))cart.forEach(x=>{if(x.modalidad==='UNIDAD'&&typeof x.name==='string')x.name=x.name.replace(/ — POR UNIDAD$/i,'');}); } catch (e) { cart = []; }
     normalizeCart(); updateCartUI();
 }
 function changeCartQty(idx, delta){
@@ -5412,10 +5412,10 @@ function teusMinimizarPedidoV62(){
        +'<div class="teus-rec-photo" data-photo="'+i+'" role="button" tabindex="0" aria-label="Ampliar imagen">'+teusThumbMarkup(p.imagenEditada||p.imagen,p.nombre,500)+'</div>'
        +'<div class="teus-rec-name">'+escapeHtml(p.nombre)+'</div>'
        +'<div class="teus-rec-category">'+escapeHtml(p.seccion)+'</div>'
-       +('<div class="teus-rec-before" title="Referencia calculada; no es precio histórico">'+antesLabel+': Bs '+antes.toFixed(2)+'</div>')
+       +(ahorro>0?'<div class="teus-rec-before">'+antesLabel+': Bs '+antes.toFixed(2)+'</div>':'')
        +'<div class="teus-rec-now">Ahora: Bs '+price.toFixed(2)+'</div>'
-       +('<span class="teus-rec-saving">💰 Ahorras Bs '+ahorro.toFixed(2)+'</span>')
-       +'<div class="teus-rec-pack">📦 Cantidad: '+unidades+' por '+teusModalLabel(p)+'</div>'
+       +(ahorro>0?'<span class="teus-rec-saving">💰 Ahorras Bs '+ahorro.toFixed(2)+'</span>':'')
+       +'<div class="teus-rec-pack">📦 Cantidad: '+teusQtyLabel(p)+'</div>'
        +'<div class="teus-rec-delivery">🚚 Entrega rápida a toda Bolivia</div>'
        +'<div class="teus-rec-actions"><button class="teus-rec-add" data-add="'+i+'" type="button">Agregar al carrito</button><button class="teus-rec-details" data-details="'+i+'" type="button">Ver descripción</button></div>'
        +'</article>';
