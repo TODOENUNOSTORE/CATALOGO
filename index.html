@@ -1,13 +1,13 @@
-<!-- Todoenuno Store · Catálogo Público V75 · carga estable y modalidades BLIS/caja -->
+<!-- Todoenuno Store · Catálogo Público V76 · carga única skeleton y prioridad de fotografías -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V75</title>
+    <title>Todoenuno Store | Catálogo Mayorista V76</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="75-carga-estable-blis-caja">
+    <meta name="teus-version" content="76-skeleton-unico-carga-priorizada">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -34,6 +34,9 @@
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="apple-touch-icon" href="logo.png">
 
+    <link rel="preconnect" href="https://drive.google.com">
+    <link rel="preconnect" href="https://lh3.googleusercontent.com">
+    <link rel="preconnect" href="https://script.google.com">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Google Analytics -->
@@ -2602,7 +2605,7 @@ img[src]:not([src=""]):not(.teus-v73-ready){
  mix-blend-mode:normal!important;
 }
 @keyframes teus-v73-shimmer{0%{background-position:200% 0}100%{background-position:-20% 0}}
-img.teus-v72-unavailable{object-fit:contain!important;background:#f3f4f5!important;mix-blend-mode:normal!important;}
+/* V76: no hay imagen sustituta de error; el skeleton permanece. */
 /* El banner tiene su propio skeleton por diapositiva; no superponer el efecto global sobre fotos listas. */
 .hero .hero-slides::after{display:none!important;}
 .hero-slide{background:#e7eaee;}
@@ -2616,11 +2619,11 @@ img.teus-v72-unavailable{object-fit:contain!important;background:#f3f4f5!importa
 }
 @media(prefers-reduced-motion:reduce){img[src]:not(.teus-v73-ready){animation:none!important;}}
 </style>
-<script id="teus-v73-photo-recovery">
+<script id="teus-v76-photo-recovery">
 (function(){
+ // Solo una fotografía real puede completar el skeleton. No sustituir por SVG de error.
  var states=new WeakMap();
- var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" rx="12" fill="#f3f4f5"/><g fill="none" stroke="#a2aab2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="126" y="82" width="68" height="58" rx="7"/><circle cx="145" cy="99" r="5"/><path d="M130 132l18-18 13 12 12-16 17 22"/></g></svg>';
- var placeholder='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ var connected=function(im){return typeof im.isConnected==='boolean'?im.isConnected:document.documentElement.contains(im);};
  function source(im){return im.getAttribute('src')||'';}
  function managed(im){return im&&im.tagName==='IMG'&&source(im)!=='';}
  function candidates(im,raw){
@@ -2632,39 +2635,62 @@ img.teus-v72-unavailable{object-fit:contain!important;background:#f3f4f5!importa
     var id=u.searchParams.get('id')||(u.pathname.match(/\/d\/([a-zA-Z0-9_-]+)/)||[])[1];
     if(id&&/^[a-zA-Z0-9_-]+$/.test(id)){
      var base='https://drive.google.com/thumbnail?id='+encodeURIComponent(id);
-     add(base+'&sz='+ (im.id==='lightboxImage'||im.closest('.hero-slide')?'s0':'w800'));
-     add(base+'&sz=w420');
+     var first=new URL(raw,location.href).searchParams.get('sz')||'';
+     var isLarge=im.id==='lightboxImage'||!!im.closest('.hero-slide');
+     // Primero una miniatura liviana; no pedir originales gigantes en cada error.
+     if(isLarge){add(base+'&sz=w800');add(base+'&sz=s0');}
+     else {var width=parseInt(first.replace(/^w/,''),10)||500;add(base+'&sz=w'+(width>320?320:160));add(base+'&sz=w'+(width>320?500:320));}
     }
-   } else {add(original);}
-  }catch(e){add(original);}
-  result.push(raw); return result;
+   }else if(original){add(original);}
+  }catch(e){}
+  result.push(raw);return result;
  }
  function clear(st){if(st.timer)clearTimeout(st.timer);if(st.retry)clearTimeout(st.retry);st.timer=st.retry=0;}
+ function pending(im){im.classList.remove('teus-v72-unavailable','teus-v73-ready');im.classList.add('teus-v73-pending');im.setAttribute('aria-busy','true');var parent=im.parentElement;if(parent)parent.classList.remove('teus-v75-loaded');}
  function state(im){
   var raw=source(im),st=states.get(im);
-  if(!st||st.expected!==raw){if(st)clear(st);st={expected:raw,queue:candidates(im,raw),index:0,timer:0,retry:0,done:false};states.set(im,st);im.classList.remove('teus-v72-unavailable','teus-v73-ready');im.classList.add('teus-v73-pending');im.setAttribute('aria-busy','true');var parent=im.parentElement;if(parent)parent.classList.remove('teus-v75-loaded');}
+  if(!st||st.expected!==raw){if(st)clear(st);st={expected:raw,original:raw,queue:candidates(im,raw),index:0,timer:0,retry:0,done:false,exhausted:false,visible:false,cycles:0,failedAt:0};states.set(im,st);pending(im);}
   return st;
  }
- function ready(im,st){clear(st);st.done=true;im.classList.remove('teus-v73-pending');im.classList.add('teus-v73-ready');im.removeAttribute('aria-busy');var parent=im.parentElement;if(parent)parent.classList.add('teus-v75-loaded');}
- function arm(im,st){if(st.done||st.timer||st.retry)return;st.timer=setTimeout(function(){st.timer=0;if(im.isConnected&&source(im)===st.expected&&!im.naturalWidth)fail(im);},15000);}
+ function ready(im,st){if(!im.complete||!im.naturalWidth)return;clear(st);st.done=true;st.exhausted=false;im.classList.remove('teus-v73-pending','teus-v72-unavailable');im.classList.add('teus-v73-ready');im.removeAttribute('aria-busy');var parent=im.parentElement;if(parent)parent.classList.add('teus-v75-loaded');}
+ function arm(im,st){
+  if(st.done||st.exhausted||st.timer||st.retry||!connected(im))return;
+  // Un lazy-load fuera de pantalla aún no ha comenzado: nunca declararlo fallido.
+  if(observer&&!st.visible&&im.loading==='lazy')return;
+  st.timer=setTimeout(function(){st.timer=0;if(!connected(im)||source(im)!==st.expected)return;if(im.complete&&im.naturalWidth){ready(im,st);return;}if(observer&&!st.visible&&im.loading==='lazy')return;fail(im);},45000);
+ }
  function fail(im){
-  if(!managed(im)||source(im)===placeholder)return;
-  var st=state(im);if(st.done||st.retry)return;clear(st);im.classList.remove('teus-v73-ready');im.classList.add('teus-v73-pending');im.setAttribute('aria-busy','true');
-  if(st.index>=st.queue.length){st.done=true;st.expected=placeholder;im.classList.add('teus-v72-unavailable');im.src=placeholder;return;}
-  st.retry=setTimeout(function(){st.retry=0;if(!im.isConnected||source(im)!==st.expected)return;
+  if(!managed(im))return;
+  var st=state(im);if(st.done||st.retry||st.exhausted)return;
+  if(im.complete&&im.naturalWidth){ready(im,st);return;}
+  clear(st);pending(im);
+  if(st.index>=st.queue.length){
+   st.exhausted=true;st.failedAt=Date.now();
+   // Conservar el skeleton incluso si falla definitivamente. No fingir una foto cargada.
+   im.removeAttribute('aria-busy');return;
+  }
+  st.retry=setTimeout(function(){
+   st.retry=0;if(!connected(im)||source(im)!==st.expected)return;
+   if(im.complete&&im.naturalWidth){ready(im,st);return;}
    var next=st.queue[st.index++];
-   // El último intento repite la URL real, evitando una respuesta de error en caché.
-   if(st.index===st.queue.length){try{var u=new URL(next,location.href);if(/^https?:$/.test(u.protocol)&&/(^|\.)drive\.google\.com$/i.test(u.hostname)){u.searchParams.set('_teus_retry',String(Date.now()));next=u.href;}}catch(e){}}
+   // Reutilizar URLs normales para permitir caché compartida; no añadir Date.now() a cada petición.
    st.expected=next;im.src=next;arm(im,st);
-  },st.index===0?350:900);
+  },st.index===0?700:1800);
+ }
+ function restart(im,st,force){
+  if(!st.exhausted||(!force&&(st.cycles>=1||Date.now()-st.failedAt<60000)))return;
+  st.cycles++;st.exhausted=false;st.index=0;st.queue=candidates(im,st.original);pending(im);
+  // Reiniciar solo al volver a la zona visible o al recuperar conexión, sin bucles continuos.
+  fail(im);
  }
  document.addEventListener('error',function(e){if(managed(e.target))fail(e.target);},true);
- document.addEventListener('load',function(e){var im=e.target;if(!managed(im))return;if(source(im)===placeholder){var fallbackState=states.get(im);if(fallbackState&&im.naturalWidth)ready(im,fallbackState);return;}var st=state(im);if(im.naturalWidth)ready(im,st);},true);
- var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){var im=entry.target;if(managed(im)&&source(im)!==placeholder){var st=state(im);if(!im.complete)arm(im,st);else if(!im.naturalWidth)fail(im);else ready(im,st);}}});}):null;
- function watch(im){if(!managed(im))return;if(source(im)===placeholder){var fs=states.get(im);if(fs&&im.complete&&im.naturalWidth)ready(im,fs);return;}var st=state(im);if(observer)observer.observe(im);if(im.complete){if(im.naturalWidth){ready(im,st);}else fail(im);}else if(!observer||im.loading!=='lazy')arm(im,st);}
- function scan(node){if(node.nodeType!==1)return;if(node.tagName==='IMG')watch(node);else if(node.querySelectorAll)Array.prototype.forEach.call(node.querySelectorAll('img'),watch);}
- new MutationObserver(function(records){records.forEach(function(r){if(r.type==='attributes'){watch(r.target);return;}Array.prototype.forEach.call(r.addedNodes,scan);Array.prototype.forEach.call(r.removedNodes,function(n){if(n.nodeType!==1)return;var list=n.tagName==='IMG'?[n]:n.querySelectorAll('img');Array.prototype.forEach.call(list,function(im){if(!im.isConnected){if(observer)observer.unobserve(im);var st=states.get(im);if(st)clear(st);states.delete(im);}});});});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+ document.addEventListener('load',function(e){var im=e.target;if(managed(im)&&im.complete&&im.naturalWidth)ready(im,state(im));},true);
+ var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){entries.forEach(function(entry){var im=entry.target;if(!managed(im))return;var st=state(im);st.visible=entry.isIntersecting;if(!st.visible){if(im.loading==='lazy'&&st.timer){clearTimeout(st.timer);st.timer=0;}return;}if(im.complete&&im.naturalWidth)ready(im,st);else if(st.exhausted)restart(im,st,false);else if(im.complete)fail(im);else arm(im,st);});},{rootMargin:'250px 0px'}):null;
+ function watch(im){if(!managed(im))return;var st=state(im);if(observer)observer.observe(im);if(im.complete){if(im.naturalWidth)ready(im,st);else fail(im);}else arm(im,st);}
+ function scan(node){if(node.nodeType!==1)return;if(node.tagName==='IMG')watch(node);else if(node.querySelectorAll)Array.prototype.forEach.call(node.querySelectorAll('img[src]'),watch);}
+ if(typeof MutationObserver==='function')new MutationObserver(function(records){records.forEach(function(r){if(r.type==='attributes'){watch(r.target);return;}Array.prototype.forEach.call(r.addedNodes,scan);Array.prototype.forEach.call(r.removedNodes,function(n){if(n.nodeType!==1)return;var list=n.tagName==='IMG'?[n]:n.querySelectorAll('img');Array.prototype.forEach.call(list,function(im){if(!connected(im)){if(observer)observer.unobserve(im);var st=states.get(im);if(st)clear(st);states.delete(im);}});});});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
  document.addEventListener('DOMContentLoaded',function(){scan(document.documentElement);});
+ window.addEventListener('online',function(){Array.prototype.forEach.call(document.querySelectorAll('img.teus-v73-pending'),function(im){var st=states.get(im);if(st&&(!observer||st.visible))restart(im,st,true);});});
 })();
 </script>
 
@@ -3603,17 +3629,15 @@ function renderHero() {
         const slide = document.createElement('div');
         slide.className = 'hero-slide';
         const bannerImage = document.createElement('img');
-        bannerImage.src = getImageUrl(img);
+        bannerImage.setAttribute('fetchpriority',container.children.length===0?'high':'low');
+        bannerImage.setAttribute('data-teus-original',getImageUrl(img));
         bannerImage.addEventListener('load',()=>{if(heroBox)heroBox.classList.add('teus-hero-loaded-v53');},{once:true});
         bannerImage.alt = 'Banner Todoenuno_store';
         bannerImage.decoding = 'async';
         bannerImage.loading = 'eager';
-        if (container.children.length === 0) {
-            bannerImage.fetchPriority = 'high';
-
-        }
         slide.appendChild(bannerImage);
         container.appendChild(slide);
+        bannerImage.src = getImageUrl(img);
     });
     heroIndex = 0;
     container.style.transform = 'translateX(0)';
@@ -3621,7 +3645,11 @@ function renderHero() {
         if (heroInterval) clearInterval(heroInterval);
         if (heroImages.length > 1) {
             heroInterval = setInterval(() => {
-                heroIndex = (heroIndex + 1) % heroImages.length;
+                if(document.hidden)return;
+                const next=(heroIndex+1)%heroImages.length;
+                const photo=container.children[next]&&container.children[next].querySelector('img');
+                if(photo&&!photo.classList.contains('teus-v73-ready'))return;
+                heroIndex=next;
                 container.style.transform = `translateX(-${heroIndex * 100}%)`;
             }, 5000);
         }
@@ -3645,9 +3673,38 @@ let teusHomeCarouselTimerV53 = null;
 function teusStopHomeCarouselsV53(){
     if(teusHomeCarouselTimerV53!==null){clearInterval(teusHomeCarouselTimerV53);teusHomeCarouselTimerV53=null;}
 }
+let teusCarouselObserverV76=null;
 function teusHomePhotoV75(url,nombre,width,carousel){
     const markup=teusThumbMarkup(url,nombre,width);
-    return '<div class="teus-home-photo-v75">'+(carousel?markup.replace('loading="lazy"','loading="eager"'):markup)+'</div>';
+    // Evitar que todos los carruseles de Inicio descarguen simultáneamente sus fotos ocultas.
+    return '<div class="teus-home-photo-v75">'+(carousel?markup.replace('src="','data-teus-src="').replace('loading="lazy"','loading="eager"'):markup)+'</div>';
+}
+function teusStartSlideV76(slide,priority){
+    const im=slide&&slide.querySelector('img[data-teus-src]');
+    if(!im)return;
+    const url=im.getAttribute('data-teus-src');
+    if(!url)return;
+    im.setAttribute('fetchpriority',priority||'auto');
+    im.removeAttribute('data-teus-src');
+    im.src=url;
+}
+function teusObserveCarouselsV76(grid){
+    if(teusCarouselObserverV76)teusCarouselObserverV76.disconnect();
+    const carousels=grid.querySelectorAll('.teus-home-carousel-v53');
+    const warm=carousel=>{
+        const slides=Array.from(carousel.querySelectorAll('.teus-home-slide-v53'));
+        const current=Number(carousel.dataset.current)||0;
+        teusStartSlideV76(slides[current],'auto');
+        // Una segunda foto se prepara después de iniciar la visible; no calentar carruseles lejanos.
+        if(slides.length>1)teusStartSlideV76(slides[(current+1)%slides.length],'low');
+    };
+    if(typeof IntersectionObserver==='function'){
+        teusCarouselObserverV76=new IntersectionObserver(entries=>entries.forEach(entry=>{
+            if(entry.isIntersecting){entry.target.dataset.nearV76='1';warm(entry.target);}
+            else entry.target.dataset.nearV76='0';
+        }),{rootMargin:'200px 0px'});
+        carousels.forEach(c=>teusCarouselObserverV76.observe(c));
+    }else{carousels.forEach(c=>{c.dataset.nearV76='1';warm(c);});}
 }
 function renderHomeCards() {
     if (!homeCategoryOrder.length) return;
@@ -3657,11 +3714,11 @@ function renderHomeCards() {
         if (!grouped.has(p.seccion)) grouped.set(p.seccion, []);
         grouped.get(p.seccion).push(p);
     });
-    const homeProductHtml = (p, compact=false) => {
+    const homeProductHtml = (p, compact=false, single=false) => {
         const img = p.imagenEditada || p.imagen || '';
         if (!img) return '';
         return `<div class="grid-item${compact?' teus-home-slide-v53':''}" title="${escapeHtml(p.nombre)}">
-            ${teusHomePhotoV75(img,p.nombre,500,compact)}
+            ${teusHomePhotoV75(img,p.nombre,(compact||single)?500:320,compact)}
             <span>${escapeHtml(p.nombre)}</span>
         </div>`;
     };
@@ -3670,7 +3727,7 @@ function renderHomeCards() {
         const list=shuffleArray(prods.filter(p=>offerIsActive(p)&&p.imagen)).slice(0,4);
         if(!list.length)return;
         html += `<div class="card offers-card" style="border:2px solid #febd69;cursor:pointer;" data-offer-type="${tipo}" onclick="showOfertasView(true,0,'${tipo}')"><h2>${title}</h2><div class="multi-grid">`;
-        list.forEach(p=>{html+=`<div class="grid-item">${teusHomePhotoV75(p.imagen,p.nombre,360,false)}<span>${escapeHtml(p.nombre)}</span>${publicOfferPriceHtml(p,true)}</div>`;});
+        list.forEach(p=>{html+=`<div class="grid-item">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${publicOfferPriceHtml(p,true)}</div>`;});
         html+='</div></div>';
     };
     addOfferBlock('<i class="fas fa-fire"></i> OFERTAS DEL DÍA 🔥',allProducts.filter(p=>p.ofertaDia),'dia');
@@ -3682,7 +3739,7 @@ function renderHomeCards() {
         homeCache[cat]=productsToShow;
         html+=`<div class="card" data-cat="${escapeHtml(cat)}"><h2>${escapeHtml(cat.toUpperCase())}</h2>`;
         if(productsToShow.length===1){
-            html+=`<div class="teus-home-single-v53">${homeProductHtml(productsToShow[0])}</div>`;
+            html+=`<div class="teus-home-single-v53">${homeProductHtml(productsToShow[0],false,true)}</div>`;
         }else if(productsToShow.length===2||productsToShow.length===3){
             html+=`<div class="teus-home-carousel-v53" data-count="${productsToShow.length}" data-current="0" aria-label="Productos de ${escapeHtml(cat)}">`;
             productsToShow.forEach((p,i)=>{html+=homeProductHtml(p,true).replace('teus-home-slide-v53"','teus-home-slide-v53'+(i===0?' is-active':'')+'"');});
@@ -3705,6 +3762,7 @@ function renderHomeCards() {
         const slides=carousel.querySelectorAll('.teus-home-slide-v53');
         if(!slides.length)return;
         const next=(index+slides.length)%slides.length;
+        teusStartSlideV76(slides[next],'auto');
         carousel.dataset.current=String(next);
         slides.forEach((el,i)=>el.classList.toggle('is-active',i===next));
         carousel.querySelectorAll('.teus-dot-v53').forEach((el,i)=>{
@@ -3737,14 +3795,16 @@ function renderHomeCards() {
             if(product) showResultsByCategory(product.seccion,true);
         }));
     });
-    // Un cambio cada 2 segundos, tanto para dos como para tres artículos.
+    teusObserveCarouselsV76(grid);
+    // Solo carruseles próximos a la pantalla; preparar la siguiente foto antes de avanzar.
     if(grid.querySelector('.teus-home-carousel-v53')){
         teusHomeCarouselTimerV53=setInterval(()=>{
             if(document.hidden||document.getElementById('home-view').style.display==='none')return;
             grid.querySelectorAll('.teus-home-carousel-v53').forEach(carousel=>{
-                if(carousel.dataset.paused==='1')return;
+                if(carousel.dataset.paused==='1'||carousel.dataset.nearV76!=='1')return;
                 const slides=carousel.querySelectorAll('.teus-home-slide-v53');
                 const next=((Number(carousel.dataset.current)||0)+1)%slides.length;
+                teusStartSlideV76(slides[next],'low');
                 const photo=slides[next]&&slides[next].querySelector('img');
                 if(photo&&!photo.classList.contains('teus-v73-ready'))return;
                 advance(carousel,next);
@@ -3978,7 +4038,7 @@ window.openProductModal = function(product) {
     }
 
     modalBody.innerHTML = `
-        <div class="product-row-image"><img src="${escapeHtml(product.imagen)}" loading="eager" decoding="async" alt="${escapeHtml(product.nombre)}"></div>
+        <div class="product-row-image"><img src="${escapeHtml(getProductThumb(product.imagen,800))}" data-teus-original="${escapeHtml(product.imagen)}" loading="eager" decoding="async" alt="${escapeHtml(product.nombre)}"></div>
         <div class="product-row-info">
             <h2>${escapeHtml(product.nombre)}</h2>
             ${hasPaquete ? `<div class="price-package">
