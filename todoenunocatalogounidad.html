@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V4</title>
+    <title>Todoenuno Store | Catálogo Minorista V8</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="minorista-v3">
+    <meta name="teus-version" content="minorista-v8">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3300,7 +3300,22 @@ window.addEventListener('load', function () {
 });
 
 // ========== NAVEGACIÓN ==========
+// V8: una sola vista principal; salir del checkout no elimina el pedido.
+function teusVolverCatalogoV8(){
+    teusCurrentMainView='catalog';
+    teusCartReturnViewV60=null;
+    document.getElementById('fullCartView').style.display='none';
+    document.getElementById('inlineCheckout').style.display='none';
+    document.getElementById('cartSidebar').classList.remove('open');
+    document.body.classList.remove('cart-open','teus-v60-fullcart','teus-v61-quickcheckout');
+    document.getElementById('cartSidebar').style.removeProperty('display');
+    document.getElementById('mainHeader').classList.remove('header-hidden');
+    updateCartUI();
+    if(typeof window.teusSyncCartSlider==='function')window.teusSyncCartSlider();
+}
+
 function showHomeView(push = true) {
+    if(teusCurrentMainView==='cart'||document.getElementById('fullCartView').style.display==='block') teusVolverCatalogoV8();
     browsingOfferMode = null;
     document.getElementById('results-view').style.display = 'none';
     document.getElementById('home-view').style.display = 'block';
@@ -3335,6 +3350,7 @@ function teusOrdenarDecantsV63(items){
 function teusEsCategoriaDecantsV63(cat){return /decant/.test(normalizeSearchText(cat||''));}
 
 function showResultsByCategory(category, push = true, restoreScroll = 0) {
+    if(teusCurrentMainView==='cart'||document.getElementById('fullCartView').style.display==='block') teusVolverCatalogoV8();
     browsingOfferMode = null;
     // V54: admitir URL con mayúsculas/minúsculas o espacios equivalentes.
     // Mostrar el nombre real de ITEMS para mantener enlaces y resultados consistentes.
@@ -3356,6 +3372,7 @@ function showResultsByCategory(category, push = true, restoreScroll = 0) {
     if (push) pushToHistory('category', resolvedCategory, window.scrollY);
 }
 function showOfertasView(push = true, restoreScroll = 0, tipo = 'dia') {
+    if(teusCurrentMainView==='cart'||document.getElementById('fullCartView').style.display==='block') teusVolverCatalogoV8();
     browsingOfferMode = tipo;
     const ofertas = allProducts.filter(p => offerIsActive(p) && (tipo==='semana'?p.ofertaSemana:p.ofertaDia));
     document.getElementById('resultsTitle').innerHTML = tipo==='semana' ? '⚡ OFERTAS DE LA SEMANA' : '🔥 OFERTAS DEL DÍA';
@@ -3448,6 +3465,7 @@ function getMatchingCategories(term){
     }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.cat.localeCompare(b.cat,'es'));
 }
 function showResultsBySearch(term, push = true, restoreScroll = 0) {
+    if(teusCurrentMainView==='cart'||document.getElementById('fullCartView').style.display==='block') teusVolverCatalogoV8();
     browsingOfferMode = null;
     closeSearchSuggestions();
     const q=String(term||'').trim();
@@ -4682,6 +4700,8 @@ function closeFullCartView(){
     teusCartReturnViewV60=null;
     if(current) restoreView(current);
     else showHomeView(false);
+    updateCartUI();
+    if(typeof window.teusSyncCartSlider==='function')window.teusSyncCartSlider();
 }
 const teusSidebarCheckoutBtn=document.getElementById('sidebarCheckoutBtn');
 teusSidebarCheckoutBtn.addEventListener('click', function(e){if(window.innerWidth<=768) teusAbrirCompraMovilV61(e); else openFullCartView(e);}, true);
@@ -5497,5 +5517,26 @@ function teusMinimizarPedidoV62(){
  }
 })();
 </script>
+<script id="teus-minorista-v8-navigation">
+(function(){
+ let mobile=window.innerWidth<=768;
+ window.addEventListener('resize',function(){
+   const next=window.innerWidth<=768;
+   if(next===mobile)return;
+   mobile=next;
+   document.getElementById('cartSidebar').style.removeProperty('display');
+   if(teusCurrentMainView==='cart'){
+     if(next){document.body.classList.add('teus-v61-quickcheckout');document.getElementById('inlineCheckout').style.display='block';}
+     else document.body.classList.remove('teus-v61-quickcheckout');
+   }
+   updateCartUI();
+   if(typeof window.teusSyncCartSlider==='function')window.teusSyncCartSlider();
+ });
+})();
+</script>
+<style id="teus-minorista-v8-view-guard">
+body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
+@media(min-width:769px){body.teus-v60-fullcart #cartSidebar{visibility:hidden!important;pointer-events:none!important;}}
+</style>
 </body>
 </html>
