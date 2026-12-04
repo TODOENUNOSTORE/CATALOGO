@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V1</title>
+    <title>Todoenuno Store | Catálogo Minorista V2</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="minorista-v1">
+    <meta name="teus-version" content="minorista-v2">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3509,7 +3509,7 @@ async function loadBanners() {
 }
 
 // V40: cache de última respuesta válida y reintento sin exponer errores técnicos al cliente.
-const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_minorista_cache_v1_modalidades';
+const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_minorista_cache_v2_modalidades';
 let teusCatalogoPeticionV40 = null;
 function teusLeerCatalogoCacheV40() {
     try {
@@ -3549,7 +3549,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
     const grid=document.getElementById('categoriesGrid');
     try {
         const data=datosEnCache || await teusObtenerCatalogoV40();
-        if(!data||data.canal!=='minorista'||!Array.isArray(data.productos))throw new Error('Respuesta minorista inválida. Comprueba la implementación de ITEMS V24.');
+        if(!data||data.canal!=='minorista'||!Array.isArray(data.productos))throw new Error('Respuesta minorista inválida. Comprueba la implementación de ITEMS V25.');
         const records=data.productos;
         // V67: recordar el último conjunto recibido (incluye precios, nombres, fotos e IDs).
         if(data && data.ok===true && Array.isArray(data.productos)){
@@ -3562,7 +3562,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             const seccion=String(r.seccion||'').trim(), nombreBase=String(r.nombre||'').trim();
             const modalidad=String(r.modalidad||'').toUpperCase();
             const nombre=nombreBase+(modalidad==='BLIS'?' — POR BLIS':modalidad==='UNIDAD'?' — POR UNIDAD':'');
-            const precioPaquete=num(r.precio),unidadesTexto=String(r.cantidad||'').trim();
+            const precioPaquete=num(r.precio),unidadesTexto=String(r.cantidad||'').trim()||(modalidad==='UNIDAD'?'1 unidad de venta':'');
             const imagenEditadaRaw=String(r.imagenEditada||'').trim();
             const ofertaDia=false, ofertaSemana=false; // Las ofertas de ITEMS corresponden al paquete mayorista.
             return {seccion,nombre,nombreBase,modalidad,clavePresentacion:String(r.clave_presentacion||''),idItem:teusNormalizarItemIdPublicoV64(r.id_item || r.idItem || r.id_item_comercial),precioPaquete,unidadesTexto,unidadesNumero:parseInt(unidadesTexto,10)||1,
@@ -3621,7 +3621,7 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             if(actualOferta && actualOferta.type==='offers' && document.getElementById('results-view').style.display==='block') {
                 showOfertasView(false,actualOferta.scrollPos||0,actualOferta.data||'dia');
             }
-            if(!allProducts.length)grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;">No hay productos publicados.</div>';
+            if(!allProducts.length)grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;">No hay productos disponibles por unidad o BLIS en este momento.</div>';
         }else{
             renderFullCartView();
             document.getElementById('home-view').style.display='none';
