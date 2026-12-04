@@ -1,13 +1,13 @@
-<!-- Todoenuno Store · Catálogo Público V76 · carga única skeleton y prioridad de fotografías -->
+<!-- Todoenuno Store · Catálogo Público V78 · carruseles suaves y fondo limpio -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V76</title>
+    <title>Todoenuno Store | Catálogo Mayorista V78</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="76-skeleton-unico-carga-priorizada">
+    <meta name="teus-version" content="78-banner-sin-recorte">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -2709,13 +2709,27 @@ img[src]:not([src=""]):not(.teus-v73-ready){
 #categoriesGrid .teus-home-photo-v75 img.teus-v73-ready,.hero-slide img.teus-v73-ready{opacity:1!important;}
 #categoriesGrid .teus-home-photo-v75,.hero-slide{background:#e7eaee!important;background-image:linear-gradient(105deg,#e7eaee 25%,#f6f7f8 48%,#e7eaee 73%)!important;background-size:220% 100%!important;animation:teus-v73-shimmer 1.5s linear infinite;}
 #categoriesGrid .teus-home-photo-v75.teus-v75-loaded,.hero-slide.teus-v75-loaded{background:#f4f5f7!important;animation:none!important;}
-.hero,.hero-slides,.hero-slide{min-width:0;max-width:100%;overflow:hidden;}
+.hero,.hero-slide{min-width:0;max-width:100%;overflow:hidden;}
+/* V78: la pista debe dejar visibles sus diapositivas fuera de su caja; solo el marco exterior recorta. */
+.hero .hero-slides{width:100%;min-width:0;max-width:100%;overflow:visible!important;}
 .hero-slide{flex:0 0 100%!important;width:100%!important;min-width:100%!important;position:relative;}
 .hero-slide img{position:absolute!important;top:0;left:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;}
 @media(max-width:768px){.hero{height:33.333vw!important;aspect-ratio:auto!important;}}
 @media(prefers-reduced-motion:reduce){#categoriesGrid .teus-home-photo-v75,.hero-slide{animation:none!important;}}
 </style>
 
+<style id="teus-v77-carousel-smooth">
+/* El gris solo existe durante la carga; las bandas de object-fit son blancas. */
+#categoriesGrid .teus-home-photo-v75.teus-v75-loaded{background:#fff!important;background-image:none!important;animation:none!important;}
+#categoriesGrid .teus-home-photo-v75 img.teus-v73-ready{background:transparent!important;}
+#categoriesGrid .teus-home-carousel-v53{display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate;overflow:hidden;}
+#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53{display:block!important;grid-area:1/1;min-width:0;width:100%;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(9px);animation:none!important;transition:opacity .85s ease,transform .85s cubic-bezier(.22,.61,.36,1),visibility 0s linear .85s;}
+#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53.is-active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);transition:opacity .85s ease,transform .85s cubic-bezier(.22,.61,.36,1),visibility 0s;}
+#categoriesGrid .teus-home-carousel-v53 .teus-dots-v53{grid-area:2/1;z-index:3;}
+#categoriesGrid .teus-home-carousel-v53 .teus-arrows-v53{z-index:3;}
+.hero-slides{transition:transform 1.05s cubic-bezier(.22,.61,.36,1)!important;}
+@media(prefers-reduced-motion:reduce){#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53,#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53.is-active,.hero-slides{transition:none!important;}}
+</style>
 </head>
 <body>
 
@@ -3622,6 +3636,12 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
 function renderHero() {
     const container = document.getElementById('heroSlides');
     if (!container) return;
+    const signature=JSON.stringify(heroImages);
+    if(container.dataset.bannerSignatureV78===signature && container.children.length===heroImages.length && heroImages.length)return;
+    if(heroInterval)clearInterval(heroInterval);
+    container.dataset.bannerSignatureV78=signature;
+    container.style.setProperty('transition','none','important');
+    container.style.transform='translateX(0)';
     container.innerHTML = '';
     const heroBox=document.getElementById('heroContainer');
     if(heroBox){heroBox.classList.remove('teus-hero-loaded-v53');heroBox.style.display=heroImages.length?'':'none';}
@@ -3641,30 +3661,29 @@ function renderHero() {
     });
     heroIndex = 0;
     container.style.transform = 'translateX(0)';
-    const start = () => {
-        if (heroInterval) clearInterval(heroInterval);
-        if (heroImages.length > 1) {
-            heroInterval = setInterval(() => {
-                if(document.hidden)return;
-                const next=(heroIndex+1)%heroImages.length;
-                const photo=container.children[next]&&container.children[next].querySelector('img');
-                if(photo&&!photo.classList.contains('teus-v73-ready'))return;
-                heroIndex=next;
-                container.style.transform = `translateX(-${heroIndex * 100}%)`;
-            }, 5000);
+    void container.offsetWidth;
+    container.style.removeProperty('transition');
+    function moveReady(direction) {
+        const count=container.children.length;
+        for(let step=1;step<count;step++){
+            const next=(heroIndex+direction*step+count)%count;
+            const photo=container.children[next].querySelector('img');
+            if(!photo||!photo.complete||!photo.naturalWidth||!photo.classList.contains('teus-v73-ready'))continue;
+            const adjacent=Math.abs(next-heroIndex)===1;
+            if(!adjacent)container.style.setProperty('transition','none','important');
+            heroIndex=next;
+            container.style.transform=`translateX(-${heroIndex*100}%)`;
+            if(!adjacent){void container.offsetWidth;container.style.removeProperty('transition');}
+            return;
         }
+    }
+    const start = () => {
+        if(heroInterval)clearInterval(heroInterval);
+        if(heroImages.length>1)heroInterval=setInterval(()=>{if(!document.hidden)moveReady(1);},5000);
     };
     start();
-    document.getElementById('heroPrev').onclick = () => {
-        heroIndex = (heroIndex - 1 + heroImages.length) % heroImages.length;
-        container.style.transform = `translateX(-${heroIndex * 100}%)`;
-        start();
-    };
-    document.getElementById('heroNext').onclick = () => {
-        heroIndex = (heroIndex + 1) % heroImages.length;
-        container.style.transform = `translateX(-${heroIndex * 100}%)`;
-        start();
-    };
+    document.getElementById('heroPrev').onclick=()=>{moveReady(-1);start();};
+    document.getElementById('heroNext').onclick=()=>{moveReady(1);start();};
 }
 
 // ========== HOME ==========
@@ -3763,6 +3782,7 @@ function renderHomeCards() {
         if(!slides.length)return;
         const next=(index+slides.length)%slides.length;
         teusStartSlideV76(slides[next],'auto');
+        carousel.dataset.dueV77=String(Date.now()+4800+Math.random()*2200);
         carousel.dataset.current=String(next);
         slides.forEach((el,i)=>el.classList.toggle('is-active',i===next));
         carousel.querySelectorAll('.teus-dot-v53').forEach((el,i)=>{
@@ -3770,10 +3790,11 @@ function renderHomeCards() {
             if(i===next)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');
         });
     };
-    grid.querySelectorAll('.teus-home-carousel-v53').forEach(carousel=>{
+    grid.querySelectorAll('.teus-home-carousel-v53').forEach((carousel,i)=>{
+        carousel.dataset.dueV77=String(Date.now()+3200+(i%8)*650+Math.random()*500);
         carousel.dataset.paused='0';
         carousel.addEventListener('mouseenter',()=>{carousel.dataset.paused='1';});
-        carousel.addEventListener('mouseleave',()=>{carousel.dataset.paused='0';});
+        carousel.addEventListener('mouseleave',()=>{carousel.dataset.paused='0';carousel.dataset.dueV77=String(Date.now()+3500+Math.random()*1600);});
         carousel.addEventListener('focusin',()=>{carousel.dataset.paused='1';});
         carousel.addEventListener('focusout',()=>{carousel.dataset.paused='0';});
         carousel.querySelectorAll('.teus-dot-v53').forEach(dot=>dot.addEventListener('click',e=>{
@@ -3796,20 +3817,26 @@ function renderHomeCards() {
         }));
     });
     teusObserveCarouselsV76(grid);
-    // Solo carruseles próximos a la pantalla; preparar la siguiente foto antes de avanzar.
+    // Reloj común de comprobación, pero cada carrusel tiene su propio plazo.
+    // Máximo un cambio por turno: no hay oleadas simultáneas.
     if(grid.querySelector('.teus-home-carousel-v53')){
+        let lastAdvanceV77=0;
         teusHomeCarouselTimerV53=setInterval(()=>{
             if(document.hidden||document.getElementById('home-view').style.display==='none')return;
-            grid.querySelectorAll('.teus-home-carousel-v53').forEach(carousel=>{
-                if(carousel.dataset.paused==='1'||carousel.dataset.nearV76!=='1')return;
+            if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+            const now=Date.now();
+            if(now-lastAdvanceV77<1000)return;
+            const candidates=Array.from(grid.querySelectorAll('.teus-home-carousel-v53')).filter(c=>c.dataset.paused!=='1'&&c.dataset.nearV76==='1'&&Number(c.dataset.dueV77)<=now).sort((a,b)=>Number(a.dataset.dueV77)-Number(b.dataset.dueV77));
+            for(const carousel of candidates){
                 const slides=carousel.querySelectorAll('.teus-home-slide-v53');
-                const next=((Number(carousel.dataset.current)||0)+1)%slides.length;
+                const current=Number(carousel.dataset.current)||0;
+                const next=(current+1)%slides.length;
                 teusStartSlideV76(slides[next],'low');
                 const photo=slides[next]&&slides[next].querySelector('img');
-                if(photo&&!photo.classList.contains('teus-v73-ready'))return;
-                advance(carousel,next);
-            });
-        },2000);
+                if(!photo||!photo.classList.contains('teus-v73-ready')){carousel.dataset.dueV77=String(now+1200);continue;}
+                advance(carousel,next);lastAdvanceV77=now;break;
+            }
+        },250);
     }
 }
 // ========== IMAGEN AMPLIADA ==========
