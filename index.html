@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V96</title>
+    <title>Todoenuno Store | Catálogo Mayorista V97</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="96-asteriscos-restaurados">
+    <meta name="teus-version" content="97-comparacion-precios">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3000,7 +3000,7 @@ function offerIsActive(p){
     return !limite || new Date()<=limite;
 }
 let browsingOfferMode = null;
-function effectivePrice(p){ return (browsingOfferMode && offerIsActive(p) && offerHasSpecialPrice(p))?Number(p.precioOferta):p.precioPaquete; }
+function effectivePrice(p){ return (offerIsActive(p) && offerHasSpecialPrice(p))?Number(p.precioOferta):p.precioPaquete; }
 function offerLabel(p){ return p.ofertaDia?'🔥 OFERTA DEL DÍA':(p.ofertaSemana?'⚡ OFERTA DE LA SEMANA':'🔥 OFERTA'); }
 function offerDiscountPercent(p){
     if(!offerIsActive(p) || !offerHasSpecialPrice(p)) return 0;
@@ -3033,7 +3033,7 @@ function publicOfferPriceHtml(p, compact=false){
     const label=offerLabel(p);
     const tag=compact?'':`<span class="teus-v83-offer-tag">${label}</span>`;
     const showComparison=visual.save>0 && (especial || !compact);
-    const mark=visual.calculated?'*':'';
+    const mark='*';
     const before=showComparison?`<div class="teus-offer-before"><del>Antes${mark}: ${bs(visual.before)}</del></div>`:'';
     const save=showComparison?`<span class="teus-v83-save">💰 Ahorras${mark} ${bs(visual.save)}</span>`:'';
     const note=showComparison?teusPriceNoteV92(visual.calculated):'';
@@ -3973,7 +3973,7 @@ function renderCategoryProducts(products) {
           <div class="category-product-body">
             <div class="category-product-name" title="${escapeHtml(prod.nombre)}">${escapeHtml(prod.nombre)}</div>`;
         if (disponible) {
-          const enOferta = !!(browsingOfferMode && offerIsActive(prod));
+          const enOferta = !!(offerIsActive(prod) && (browsingOfferMode || offerHasSpecialPrice(prod)));
           if (enOferta) {
             cards += publicOfferPriceHtml(prod, false);
           } else {
@@ -4067,7 +4067,7 @@ function renderResultsList(products, options = {}) {
                     <div class="info-col">
                         <h2 class="product-title" data-idx="${i}">${escapeHtml(prod.nombre)}</h2>`;
         if (disponible) {
-            html += `<div class="price-container">${(browsingOfferMode && offerIsActive(prod))
+            html += `<div class="price-container">${(offerIsActive(prod) && (browsingOfferMode || offerHasSpecialPrice(prod)))
                        ? publicOfferPriceHtml(prod)
                        : `<div class="price-now">Bs ${visual.now.toFixed(2)}</div>`}</div>
                      <div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}<br>🚚 Entrega rápida a toda Bolivia</div>
@@ -4153,7 +4153,7 @@ window.openProductModal = function(product) {
             ${hasPaquete ? `<div class="price-package">
                 <div class="option-title">📦 ${teusModalLabel(product)}</div>
                 <div class="option-price">
-                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<div class="price-now">Bs ${visual.now.toFixed(2)}</div>`}
+                    ${(offerIsActive(product) && (browsingOfferMode || offerHasSpecialPrice(product))) ? publicOfferPriceHtml(product) : `<div class="price-now">Bs ${visual.now.toFixed(2)}</div>`}
                 </div>
                 
                 <div class="option-detail">${teusQtyLabel(product)}</div>
@@ -5494,7 +5494,7 @@ function teusMinimizarPedidoV62(){
       var price=visual.now;
       var antes=visual.before;
       var ahorro=visual.save;
-      var mark=visual.calculated?'*':'';
+      var mark='*';
       var antesLabel='Antes'+mark;
       return '<article class="teus-rec-card">'
        +'<div class="teus-rec-photo" data-photo="'+i+'" role="button" tabindex="0" aria-label="Ampliar imagen">'+teusThumbMarkup(p.imagenEditada||p.imagen,p.nombre,500)+'</div>'
