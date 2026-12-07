@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V84</title>
+    <title>Todoenuno Store | Catálogo Mayorista V87</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="84-cuadricula-simetrica">
+    <meta name="teus-version" content="87-agotados-publicados">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -2731,6 +2731,7 @@ img[src]:not([src=""]):not(.teus-v73-ready){
 .hero-slides{transition:transform 1.05s cubic-bezier(.22,.61,.36,1)!important;}
 @media(prefers-reduced-motion:reduce){#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53,#categoriesGrid .teus-home-carousel-v53 .teus-home-slide-v53.is-active,.hero-slides{transition:none!important;}}
 </style>
+<style>.v85-agotado{color:#b42318!important;font-weight:800;font-size:11px}</style>
 </head>
 <body>
 
@@ -3009,6 +3010,7 @@ function offerDiscountPercent(p){
     return Math.max(1,Math.round(((referencia-oferta)/referencia)*100));
 }
 function publicOfferPriceHtml(p, compact=false){
+    if(!p.dispPaquete) return '';
     if(!offerIsActive(p)) return '';
     const base=Number(p.precioPaquete)||0;
     if(base<=0) return '';
@@ -3515,7 +3517,7 @@ async function loadBanners() {
 }
 
 // V40: cache de última respuesta válida y reintento sin exponer errores técnicos al cliente.
-const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_publico_cache_v74_modalidades';
+const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_publico_cache_v87_modalidades';
 let teusCatalogoPeticionV40 = null;
 function teusLeerCatalogoCacheV40() {
     try {
@@ -3557,6 +3559,8 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
         const data=datosEnCache || await teusObtenerCatalogoV40();
         if(!data||data.canal!=='mayorista'||!Array.isArray(data.productos))throw new Error('Respuesta mayorista inválida. Comprueba la implementación de ITEMS V24.');
         const records=data.productos;
+        console.info('[ITEMS mayorista]',data.version, 'recibidos:',records.length,'agotados:',records.filter(r=>r.disponible===false).length);
+        if(!['V29','V30'].includes(data.version))console.warn('Comprueba que ITEMS tenga una implementación actualizada: la API antigua puede omitir agotados.');
         // V67: recordar el último conjunto recibido (incluye precios, nombres, fotos e IDs).
         if(data && data.ok===true && Array.isArray(data.productos)){
             teusUltimaCargaV67=JSON.stringify(data.productos);
@@ -3572,12 +3576,12 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             const imagenEditadaRaw=String(r.imagenEditada||'').trim();
             const ofertaDia=si(r.ofertaDia), ofertaSemana=si(r.ofertaSemana);
             return {seccion,nombre,nombreBase,modalidad,clavePresentacion:String(r.clave_presentacion||''),idItem:teusNormalizarItemIdPublicoV64(r.id_item || r.idItem || r.id_item_comercial),precioPaquete,unidadesTexto,unidadesNumero:parseInt(unidadesTexto,10)||1,
-              precioMayor:0,cantidadMayorTexto:'',dispPaquete:precioPaquete>0,dispMayor:false,
+              precioMayor:0,cantidadMayorTexto:'',dispPaquete:precioPaquete>0 && !!unidadesTexto && si(r.disponible),dispMayor:false,
               publicado:true,imagen:getImageUrl(imagenEditadaRaw),imagenEditada:getImageUrl(imagenEditadaRaw),
               imagenOriginal:'',imagenEditadaRaw,imagenOriginalRaw:'',descripcion:teusModalLabel({modalidad})+' · '+unidadesTexto,
               oferta:ofertaDia||ofertaSemana,ofertaDia,ofertaSemana,hastaFecha:String(r.hastaFecha||''),
               precioOferta:num(r.precioOferta),esBolsas:seccion.toLowerCase().includes('bolsas')};
-        }).filter(p=>p.seccion&&p.nombreBase&&p.imagenEditada&&p.idItem&&p.precioPaquete>0&&p.unidadesTexto&&['PAQUETE','BLIS','CAJA'].includes(p.modalidad));
+        }).filter(p=>p.seccion&&p.nombreBase&&p.imagenEditada&&p.idItem&&['PAQUETE','BLIS','CAJA'].includes(p.modalidad));
         masterProducts=productos;
         allProducts=productos;
         // V65: los pedidos anteriores permanecen, pero sus IDs solo se completan
@@ -3750,7 +3754,7 @@ function renderHomeCards() {
         if (!img) return '';
         return `<div class="grid-item${compact?' teus-home-slide-v53':''}" title="${escapeHtml(p.nombre)}">
             ${teusHomePhotoV75(img,p.nombre,(compact||single)?500:320,compact)}
-            <span>${escapeHtml(p.nombre)}</span>
+            <span>${escapeHtml(p.nombre)}${p.dispPaquete?'':'<br><b class="v85-agotado">AGOTADO</b>'}</span>
         </div>`;
     };
     let html = '';
@@ -3758,7 +3762,7 @@ function renderHomeCards() {
         const list=shuffleArray(prods.filter(p=>offerIsActive(p)&&p.imagen)).slice(0,4);
         if(!list.length)return;
         html += `<div class="card offers-card" style="border:2px solid #febd69;cursor:pointer;" data-offer-type="${tipo}" onclick="showOfertasView(true,0,'${tipo}')"><h2>${title}</h2><div class="multi-grid">`;
-        list.forEach(p=>{const price=publicOfferPriceHtml(p,true);html+=`<div class="grid-item${price?'':' v84-no-price'}">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${price}</div>`;});
+        list.forEach(p=>{const price=p.dispPaquete?publicOfferPriceHtml(p,true):'<div class="teus-v83-compact v85-agotado">AGOTADO</div>';html+=`<div class="grid-item${price?'':' v84-no-price'}">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${price}</div>`;});
         html+='</div></div>';
     };
     addOfferBlock('<i class="fas fa-fire"></i> OFERTAS DEL DÍA',allProducts.filter(p=>p.ofertaDia),'dia');
@@ -3917,7 +3921,7 @@ function renderCategoryProducts(products) {
                       <button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>
                     </div>`;
         } else {
-          cards += `<div class="agotado-mensaje">❌ Producto agotado</div>`;
+          cards += `<div class="category-pack">📦 Cantidad: ${teusQtyLabel(prod)}</div><div class="agotado-mensaje">❌ Producto agotado</div><button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>`;
         }
         cards += `</div></article>`;
     });
@@ -3955,6 +3959,7 @@ function getCategoryCartQty(product){const i=teusCartPos74(product);return i<0?0
 function setCategoryCartQty(product, qty){
  qty=Math.max(0,Math.floor(Number(qty)||0));
  const pos=teusCartPos74(product);
+ if(!product.dispPaquete && qty>getCategoryCartQty(product)){showNotif('Producto agotado');return;}
  if(qty===0){if(pos>=0)cart.splice(pos,1);}
  else{
  const unitPrice=effectivePrice(product);
@@ -4006,7 +4011,7 @@ function renderResultsList(products, options = {}) {
                        <button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>
                      </div>`;
         } else {
-            html += `<div class="agotado-mensaje">❌ Producto agotado</div>`;
+            html += `<div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}</div><div class="agotado-mensaje">❌ Producto agotado</div><button class="desc-btn" data-idx="${i}" type="button">Ver descripción</button>`;
         }
         html += `</div></div>`;
     });
@@ -4093,7 +4098,7 @@ window.openProductModal = function(product) {
                     <button class="qty-btn plus-paq" type="button">+</button>
                 </div>
                 <button class="modal-add-btn" id="addPackageBtn" type="button">Agregar al carrito</button>
-            </div>` : '<div class="price-package" style="color:red;">Presentación no disponible</div>'}
+            </div>` : '<div class="price-package" style="color:red;">AGOTADO</div>'}
             ${mayorHtml}
             <button class="modal-add-btn" id="descripcionBtn" style="background:#f0f0f0; color:#333; margin-top:10px;" type="button">Ver descripción</button>
         </div>
