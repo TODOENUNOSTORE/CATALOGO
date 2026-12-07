@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V91</title>
+    <title>Todoenuno Store | Catálogo Mayorista V92</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="91-sugerencias-ofertas">
+    <meta name="teus-version" content="92-precios-unificados">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3009,20 +3009,35 @@ function offerDiscountPercent(p){
     if(!(referencia>0) || !(oferta>0) || oferta>=referencia) return 0;
     return Math.max(1,Math.round(((referencia-oferta)/referencia)*100));
 }
+// V92: una sola comparación de precios, sin alterar el precio de cobro.
+function teusPriceComparisonV92(p, applyOffer){
+    const regular=Number(p.precioPaquete)||0;
+    const special=!!(applyOffer && offerIsActive(p) && offerHasSpecialPrice(p));
+    const now=special?Number(p.precioOferta):regular;
+    const before=special?regular:getVisualPrice(regular).before;
+    return {now:now,before:before,save:Math.max(0,before-now),calculated:!special};
+}
+function teusPriceNoteV92(calculated){
+    return calculated?'<small class="teus-v92-price-note">* Comparación con referencia calculada (+25 %), no precio histórico.</small>':'';
+}
 function publicOfferPriceHtml(p, compact=false){
     if(!p.dispPaquete) return '';
     if(!offerIsActive(p)) return '';
     const base=Number(p.precioPaquete)||0;
     if(base<=0) return '';
     const especial=offerHasSpecialPrice(p);
-    const actual=especial?Number(p.precioOferta):base;
+    const visual=teusPriceComparisonV92(p,true);
+    const actual=visual.now;
     const bs=n=>'Bs '+Number(n).toFixed(2);
     const label=offerLabel(p);
     const tag=compact?'':`<span class="teus-v83-offer-tag">${label}</span>`;
-    const before=especial?`<div class="teus-offer-before">Antes: <del>${bs(base)}</del></div>`:'';
-    const save=especial?`<span class="teus-v83-save">💰 Ahorras ${bs(base-actual)}</span>`:'';
+    const showComparison=visual.save>0 && (especial || !compact);
+    const mark=visual.calculated?'*':'';
+    const before=showComparison?`<div class="teus-offer-before"><del>Antes${mark}: ${bs(visual.before)}</del></div>`:'';
+    const save=showComparison?`<span class="teus-v83-save">💰 Ahorras${mark} ${bs(visual.save)}</span>`:'';
+    const note=showComparison?teusPriceNoteV92(visual.calculated):'';
     const expiry=offerExpiryText(p);
-    return `<div class="teus-v83-offer-price ${compact?'teus-v83-compact':''}">${tag}${before}<div class="teus-offer-now">Ahora: ${bs(actual)}</div>${save}${!compact&&expiry?`<small class="teus-v83-expiry">${escapeHtml(expiry)}</small>`:''}</div>`;
+    return `<div class="teus-v83-offer-price ${compact?'teus-v83-compact':''}">${tag}${before}<div class="teus-offer-now">Ahora: ${bs(actual)}</div>${save}${note}${!compact&&expiry?`<small class="teus-v83-expiry">${escapeHtml(expiry)}</small>`:''}</div>`;
 }
 
 function shuffleArray(arr) {
@@ -3961,9 +3976,9 @@ function renderCategoryProducts(products) {
           if (enOferta) {
             cards += publicOfferPriceHtml(prod, false);
           } else {
-            cards += `<div class="category-price-before" title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</div>
+            cards += `<div class="category-price-before" title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes*: Bs ${visual.before.toFixed(2)}</div>
                       <div class="category-price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>
-                      <span class="category-save">💰 Ahorras Bs ${visual.save.toFixed(2)}</span>`;
+                      <span class="category-save">💰 Ahorras* Bs ${visual.save.toFixed(2)}</span>${teusPriceNoteV92(true)}`;
           }
           cards += `<div class="category-pack">📦 Cantidad: ${teusQtyLabel(prod)}</div>
                     <div class="category-delivery">🚚 Entrega rápida a toda Bolivia</div>
@@ -4055,7 +4070,7 @@ function renderResultsList(products, options = {}) {
         if (disponible) {
             html += `<div class="price-container">${(browsingOfferMode && offerIsActive(prod))
                        ? publicOfferPriceHtml(prod)
-                       : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div><div class="savings-badge">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}</div>
+                       : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes*: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div><div class="savings-badge">💰 Ahorras* Bs ${visual.save.toFixed(2)}</div>${teusPriceNoteV92(true)}`}</div>
                      <div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}<br>🚚 Entrega rápida a toda Bolivia</div>
                      <div class="teus-mobile-cart-direct" data-idx="${i}">
                        <button class="category-add" data-idx="${i}" type="button">Agregar al carrito</button>
@@ -4139,9 +4154,9 @@ window.openProductModal = function(product) {
             ${hasPaquete ? `<div class="price-package">
                 <div class="option-title">📦 ${teusModalLabel(product)}</div>
                 <div class="option-price">
-                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
+                    ${(browsingOfferMode && offerIsActive(product)) ? publicOfferPriceHtml(product) : `<del title="Referencia calculada: precio de venta más 25%; no es precio histórico">Antes*: Bs ${visual.before.toFixed(2)}</del><div class="price-now">Ahora: Bs ${visual.now.toFixed(2)}</div>`}
                 </div>
-                ${(browsingOfferMode && offerIsActive(product))?'':`<div class="savings-badge-modal">💰 Ahorras Bs ${visual.save.toFixed(2)}</div>`}
+                ${(browsingOfferMode && offerIsActive(product))?'':`<div class="savings-badge-modal">💰 Ahorras* Bs ${visual.save.toFixed(2)}</div>${teusPriceNoteV92(true)}`}
                 <div class="option-detail">${teusQtyLabel(product)}</div>
                 <div class="qty-selector">
                     <button class="qty-btn minus-paq" type="button">-</button>
@@ -5476,14 +5491,12 @@ function teusMinimizarPedidoV62(){
    var title=kind==='cart'?'Completa tu pedido':'También podría gustarte';
    function card(p){var i=products.indexOf(p);
       // Precio y ahorro: misma lógica y referencia visual que las fichas normales.
-      var regular=Number(p.precioPaquete)||0;
-      var price=isPromo(p)&&offerHasSpecialPrice(p)?Number(p.precioOferta):regular;
-      var visual=getVisualPrice(regular);
-      
-      var antes=regular;
-      var ahorro=Math.max(0,antes-price);
-      var unidades=escapeHtml(p.unidadesTexto||'');
-      var antesLabel='Antes';
+      var visual=teusPriceComparisonV92(p,isPromo(p));
+      var price=visual.now;
+      var antes=visual.before;
+      var ahorro=visual.save;
+      var mark=visual.calculated?'*':'';
+      var antesLabel='Antes'+mark;
       return '<article class="teus-rec-card">'
        +'<div class="teus-rec-photo" data-photo="'+i+'" role="button" tabindex="0" aria-label="Ampliar imagen">'+teusThumbMarkup(p.imagenEditada||p.imagen,p.nombre,500)+'</div>'
        +'<div class="teus-rec-name">'+escapeHtml(p.nombre)+'</div>'
@@ -5491,7 +5504,8 @@ function teusMinimizarPedidoV62(){
        +(isPromo(p)?'<span class="teus-v18-promo">⚡ OFERTA MAYORISTA</span>':'')
        +(ahorro>0?'<div class="teus-rec-before">'+antesLabel+': Bs '+antes.toFixed(2)+'</div>':'')
        +'<div class="teus-rec-now">Ahora: Bs '+price.toFixed(2)+'</div>'
-       +(ahorro>0?'<span class="teus-rec-saving">💰 Ahorras Bs '+ahorro.toFixed(2)+'</span>':'')
+       +(ahorro>0?'<span class="teus-rec-saving">💰 Ahorras'+mark+' Bs '+ahorro.toFixed(2)+'</span>':'')
+       +(ahorro>0?teusPriceNoteV92(visual.calculated):'')
        +'<div class="teus-rec-pack">📦 Cantidad: '+teusQtyLabel(p)+'</div>'
        +'<div class="teus-rec-delivery">🚚 Entrega rápida a toda Bolivia</div>'
        +'<div class="teus-rec-actions"><button class="teus-rec-add" data-add="'+i+'" type="button">Agregar al carrito</button><button class="teus-rec-details" data-details="'+i+'" type="button">Ver descripción</button></div>'
@@ -5666,7 +5680,7 @@ body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
    var names=row.cards.map(function(c){return c.querySelector('.category-product-name,.product-title,.teus-rec-name');}).filter(Boolean);
    var h=Math.max.apply(null,names.map(function(e){return Math.ceil(e.getBoundingClientRect().height);}).concat([0]));
    names.forEach(function(e){e.style.setProperty('--v88-name-height',h+'px');e.setAttribute('data-v88-name','');});
-   ['.category-price-before,.price-container > del,.teus-rec-before,.teus-offer-before', '.category-price-now,.price-now,.teus-rec-now,.teus-offer-now', '.category-save,.savings-badge,.teus-rec-saving,.teus-v83-save', '.category-pack,.delivery-info,.teus-rec-pack', '.category-delivery,.teus-rec-delivery'].forEach(function(sel){
+   ['.category-price-before,.price-container > del,.teus-rec-before,.teus-offer-before', '.category-price-now,.price-now,.teus-rec-now,.teus-offer-now', '.category-save,.savings-badge,.teus-rec-saving,.teus-v83-save', '.teus-v92-price-note', '.teus-v83-expiry', '.category-pack,.delivery-info,.teus-rec-pack', '.category-delivery,.teus-rec-delivery'].forEach(function(sel){
     var entries=row.cards.map(function(c){return c.querySelector(sel);}).filter(function(e){return e&&e.getBoundingClientRect().height;});if(entries.length<2)return;
     var tops=entries.map(function(e){return e.getBoundingClientRect().top;});var max=Math.max.apply(null,tops);
     entries.forEach(function(e,i){var delta=max-tops[i];if(delta<1)return;var margin=parseFloat(getComputedStyle(e).marginTop)||0;adjusted.push({el:e,old:e.style.getPropertyValue('margin-top'),priority:e.style.getPropertyPriority('margin-top')});e.style.setProperty('margin-top',(margin+delta)+'px','important');});
@@ -5698,5 +5712,18 @@ body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
 @media(max-width:600px){#teusRecommendationsDescV17 .teus-rec-track{grid-template-columns:1fr;}}
 </style>
 <style id="teus-v18-ofertas-recomendadas">.teus-v18-promo{display:inline-block;align-self:flex-start;background:#fff0d4;color:#a83b00;font-weight:800;font-size:11px;padding:4px 8px;border-radius:5px}.teus-rec-track+.teus-rec-header{margin-top:20px}</style>
+<style id="teus-v92-precios-unificados">
+.teus-v92-price-note{display:block;color:#62666a;font-size:10px;line-height:1.25;max-width:100%;font-weight:400;white-space:normal;overflow-wrap:anywhere;}
+#results-view .teus-v83-offer-price:not(.teus-v83-compact){align-items:flex-start;gap:3px;margin:2px 0 5px;}
+#results-view .teus-v83-offer-price:not(.teus-v83-compact) .teus-offer-now{font-size:22px;font-weight:800;line-height:1.18;}
+#results-view .teus-v83-offer-price:not(.teus-v83-compact) .teus-v83-save{background:#f59e0b;font-size:11px;font-weight:700;padding:5px 9px;margin:5px 0;}
+#results-view .teus-v83-offer-price:not(.teus-v83-compact) .teus-offer-before{font-size:12px;line-height:1.3;}
+@media(max-width:767px){
+ #results-view .teus-v83-offer-price:not(.teus-v83-compact) .teus-offer-now{font-size:18px;}
+ #results-view .teus-v83-offer-price:not(.teus-v83-compact) .teus-v83-save{font-size:10px;padding:3px 7px;}
+ #results-view .teus-recommendations-v50 .teus-rec-card .teus-v92-price-note,
+ #results-view .teus-recommendations-v50 .teus-rec-card .teus-v18-promo{grid-column:2;min-width:0;max-width:100%;}
+}
+</style>
 </body>
 </html>
