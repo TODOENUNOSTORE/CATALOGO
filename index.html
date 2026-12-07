@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V82</title>
+    <title>Todoenuno Store | Catálogo Mayorista V84</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="82-navegacion-carrito-estable">
+    <meta name="teus-version" content="84-cuadricula-simetrica">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3010,25 +3010,17 @@ function offerDiscountPercent(p){
 }
 function publicOfferPriceHtml(p, compact=false){
     if(!offerIsActive(p)) return '';
-    const precioBase=Number(p.precioPaquete)||0;
-    if(precioBase<=0) return '';
-    const especialValido=offerHasSpecialPrice(p);
-    const actual=especialValido?Number(p.precioOferta):precioBase;
-    // Compartimos los mismos valores de referencia que ya utiliza el resto
-    // del catálogo. La referencia del 25% es calculada, no un precio histórico.
-    const visual=getVisualPrice(precioBase);
-    const referencia=precioBase;
-    const ahorro=Math.max(0,referencia-actual);
+    const base=Number(p.precioPaquete)||0;
+    if(base<=0) return '';
+    const especial=offerHasSpecialPrice(p);
+    const actual=especial?Number(p.precioOferta):base;
     const bs=n=>'Bs '+Number(n).toFixed(2);
-    if(!especialValido){ return compact ? '' : `<div class="teus-offer-now">Bs ${bs(actual).slice(3)}</div>`; }
-    if(compact){
-        return `<div class="teus-offer-saving teus-offer-saving-mini" title="Ahorro frente al precio regular">💰 Ahorras: ${bs(ahorro)}</div>`;
-    }
-    return `<div class="teus-offer-price-detail">
-       <div class="teus-offer-before">Antes: <del>${bs(referencia)}</del></div>
-       <div class="teus-offer-now">Ahora: ${bs(actual)}</div>
-       <div class="teus-offer-saving" title="Ahorro frente al precio regular">💰 Ahorras: ${bs(ahorro)}</div>
-    </div>`;
+    const label=offerLabel(p);
+    const tag=compact?'':`<span class="teus-v83-offer-tag">${label}</span>`;
+    const before=especial?`<div class="teus-offer-before">Antes: <del>${bs(base)}</del></div>`:'';
+    const save=especial?`<span class="teus-v83-save">💰 Ahorras ${bs(base-actual)}</span>`:'';
+    const expiry=offerExpiryText(p);
+    return `<div class="teus-v83-offer-price ${compact?'teus-v83-compact':''}">${tag}${before}<div class="teus-offer-now">Ahora: ${bs(actual)}</div>${save}${!compact&&expiry?`<small class="teus-v83-expiry">${escapeHtml(expiry)}</small>`:''}</div>`;
 }
 
 function shuffleArray(arr) {
@@ -3368,7 +3360,7 @@ function showOfertasView(push = true, restoreScroll = 0, tipo = 'dia') {
     if(teusCurrentMainView==='cart'||document.getElementById('fullCartView').style.display==='block') teusVolverCatalogoV82();
     browsingOfferMode = tipo;
     const ofertas = allProducts.filter(p => offerIsActive(p) && (tipo==='semana'?p.ofertaSemana:p.ofertaDia));
-    document.getElementById('resultsTitle').innerHTML = tipo==='semana' ? '⚡ OFERTAS DE LA SEMANA' : '🔥 OFERTAS DEL DÍA';
+    document.getElementById('resultsTitle').innerHTML = tipo==='semana' ? '<span class="teus-v83-heading">⚡ OFERTAS DE LA SEMANA</span>' : '<span class="teus-v83-heading">🔥 OFERTAS DEL DÍA</span>';
     renderCategoryProducts(ofertas);
     if(!ofertas.length){
         const panel=document.getElementById('resultsList');
@@ -3766,11 +3758,11 @@ function renderHomeCards() {
         const list=shuffleArray(prods.filter(p=>offerIsActive(p)&&p.imagen)).slice(0,4);
         if(!list.length)return;
         html += `<div class="card offers-card" style="border:2px solid #febd69;cursor:pointer;" data-offer-type="${tipo}" onclick="showOfertasView(true,0,'${tipo}')"><h2>${title}</h2><div class="multi-grid">`;
-        list.forEach(p=>{html+=`<div class="grid-item">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${publicOfferPriceHtml(p,true)}</div>`;});
+        list.forEach(p=>{const price=publicOfferPriceHtml(p,true);html+=`<div class="grid-item${price?'':' v84-no-price'}">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${price}</div>`;});
         html+='</div></div>';
     };
-    addOfferBlock('<i class="fas fa-fire"></i> OFERTAS DEL DÍA 🔥',allProducts.filter(p=>p.ofertaDia),'dia');
-    addOfferBlock('<i class="fas fa-bolt"></i> OFERTAS DE LA SEMANA ⚡',allProducts.filter(p=>p.ofertaSemana),'semana');
+    addOfferBlock('<i class="fas fa-fire"></i> OFERTAS DEL DÍA',allProducts.filter(p=>p.ofertaDia),'dia');
+    addOfferBlock('<i class="fas fa-bolt"></i> OFERTAS DE LA SEMANA',allProducts.filter(p=>p.ofertaSemana),'semana');
     homeCategoryOrder.forEach(cat=>{
         const prods=grouped.get(cat)||[];
         if(!prods.length)return;
@@ -3905,7 +3897,7 @@ function renderCategoryProducts(products) {
         const imageHtml = prod.imagenEditada
           ? `<div class="category-product-image" data-img="${escapeHtml(prod.imagenEditada)}">${teusThumbMarkup(prod.imagenEditada,prod.nombre,500)}</div>`
           : '';
-        cards += `<article class="category-product-card">
+        cards += `<article class="category-product-card${browsingOfferMode && offerIsActive(prod)?' teus-v83-offer-card':''}">
           ${imageHtml}
           <div class="category-product-body">
             <div class="category-product-name" title="${escapeHtml(prod.nombre)}">${escapeHtml(prod.nombre)}</div>`;
@@ -5500,5 +5492,67 @@ function teusMinimizarPedidoV62(){
 body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
 @media(min-width:769px){body.teus-v60-fullcart #cartSidebar{visibility:hidden!important;pointer-events:none!important;}}
 </style>
+<style id="teus-v83-ofertas-destacadas">
+/* Promociones: pulso sin alterar dimensiones ni desplazar el catálogo. */
+#categoriesGrid .offers-card{border:2px solid #ed8b16!important;background:#fffaf0!important;animation:teusOfferPulse83 2.4s ease-in-out infinite!important;}
+#categoriesGrid .offers-card h2,.teus-v83-heading{color:#a82d08!important;font-weight:900!important;}
+#categoriesGrid .offers-card h2{background:#fff0d0;border-left:4px solid #ef8100!important;padding:9px 7px!important;border-radius:5px;}
+@keyframes teusOfferPulse83{0%,100%{box-shadow:0 0 0 0 rgba(239,129,0,.12)}50%{box-shadow:0 0 0 4px rgba(239,129,0,.30)}}
+#resultsList .teus-v83-offer-card{border-color:#f2b35d!important;box-shadow:inset 0 3px 0 #ed8b16!important;}
+.teus-v83-offer-price{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:7px 0 10px;min-width:0;}
+.teus-v83-offer-tag{font-size:10px;font-weight:800;color:#a82d08;background:#ffedcf;border-radius:5px;padding:5px 7px;line-height:1.2;}
+.teus-v83-save{display:inline-block;background:#ef8b00;color:#fff;font-size:12px;font-weight:800;padding:5px 9px;border-radius:20px;max-width:100%;overflow-wrap:anywhere;}
+.teus-v83-expiry{color:#735027;font-size:11px;}
+.teus-v83-compact{align-items:center;text-align:center;gap:2px;margin:4px 0 7px;}
+.teus-v83-compact .teus-offer-now{font-size:13px!important;line-height:1.2;}
+.teus-v83-compact .teus-offer-before{font-size:10px!important;}
+.teus-v83-compact .teus-v83-save{font-size:10px!important;padding:4px 5px;}
+#categoriesGrid .offers-card .grid-item{min-width:0;}
+@media(prefers-reduced-motion:reduce){#categoriesGrid .offers-card{animation:none!important;}}
+</style>
+
+<style id="teus-v84-cuadricula-simetrica">
+/* Mismo marco, cabecera, foto y fila de texto. Solo afecta a Inicio. */
+#categoriesGrid > .card{border:2px solid transparent;box-sizing:border-box;transform:none!important;}
+#categoriesGrid > .card:hover{transform:none!important;}
+#categoriesGrid > .card > h2{box-sizing:border-box;min-height:var(--v84-heading,44px);margin:0 0 12px!important;padding:5px 6px 5px 8px!important;line-height:1.18;overflow-wrap:anywhere;display:block;}
+#categoriesGrid > .card > .multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;align-items:start;}
+#categoriesGrid > .card > .multi-grid > .grid-item{display:flex;flex-direction:column;align-items:stretch;min-width:0;box-sizing:border-box;text-align:center;}
+#categoriesGrid > .card > .multi-grid > .grid-item > .teus-home-photo-v75{flex:none;margin:0!important;}
+#categoriesGrid > .card > .multi-grid > .grid-item > span{display:block;box-sizing:border-box;font-size:12px;line-height:1.2;min-height:var(--v84-name,29px);margin:5px 0 0!important;overflow-wrap:anywhere;}
+#categoriesGrid > .card > .multi-grid > .grid-item > .teus-v83-compact{box-sizing:border-box;min-height:var(--v84-price,0px);margin:3px 0 0!important;justify-content:flex-start;}
+#categoriesGrid > .card:not(.offers-card) > .multi-grid > .grid-item::after{content:"";display:block;height:var(--v84-price-space,0px);flex:none;}
+#categoriesGrid > .offers-card > .multi-grid > .grid-item.v84-no-price::after{content:"";display:block;height:var(--v84-price-space,0px);flex:none;}
+@media(max-width:767px){#categoriesGrid > .card > .multi-grid{gap:10px!important;}#categoriesGrid > .card > .multi-grid > .grid-item > span{font-size:12px;}}
+</style>
+<script id="teus-v84-alinear-inicio">
+(function(){
+ var grid=document.getElementById('categoriesGrid');if(!grid)return;
+ var queued=false;
+ function align(){
+  queued=false;
+  var cards=Array.prototype.slice.call(grid.children).filter(function(c){return c.classList.contains('card');});
+  if(!cards.length||!grid.getBoundingClientRect().width)return;
+  cards.forEach(function(c){['--v84-heading','--v84-name','--v84-price','--v84-price-space'].forEach(function(k){c.style.removeProperty(k);});});
+  var rows=[];
+  cards.forEach(function(c){var y=c.offsetTop;var row=rows.find(function(r){return Math.abs(r.y-y)<2;});if(!row){row={y:y,cards:[]};rows.push(row);}row.cards.push(c);});
+  rows.forEach(function(row){
+   var h=44,n=29,p=0;
+   row.cards.forEach(function(c){
+    var heading=c.querySelector('h2');if(heading)h=Math.max(h,Math.ceil(heading.getBoundingClientRect().height));
+    c.querySelectorAll('.multi-grid > .grid-item > span').forEach(function(e){n=Math.max(n,Math.ceil(e.getBoundingClientRect().height));});
+    c.querySelectorAll('.multi-grid > .grid-item > .teus-v83-compact').forEach(function(e){p=Math.max(p,Math.ceil(e.getBoundingClientRect().height));});
+   });
+   row.cards.forEach(function(c){c.style.setProperty('--v84-heading',h+'px');c.style.setProperty('--v84-name',n+'px');c.style.setProperty('--v84-price',p+'px');c.style.setProperty('--v84-price-space',(p?p+3:0)+'px');});
+  });
+ }
+ function schedule(){if(!queued){queued=true;window.requestAnimationFrame(align);}}
+ if(window.MutationObserver)new MutationObserver(schedule).observe(grid,{childList:true});
+ window.addEventListener('resize',schedule);window.addEventListener('pageshow',schedule);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+ schedule();
+})();
+</script>
+
 </body>
 </html>
