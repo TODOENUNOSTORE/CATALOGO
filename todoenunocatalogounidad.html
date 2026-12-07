@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V10</title>
+    <title>Todoenuno Store | Catálogo Minorista V11</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="minorista-v10-agotados-publicados">
+    <meta name="teus-version" content="minorista-v11-precios-inicio">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3746,6 +3746,12 @@ function teusObserveCarouselsV76(grid){
         carousels.forEach(c=>teusCarouselObserverV76.observe(c));
     }else{carousels.forEach(c=>{c.dataset.nearV76='1';warm(c);});}
 }
+function teusHomePriceV11(p, oferta=false){
+    const price=Number(p.precioPaquete);
+    if(!p.dispPaquete || !Number.isFinite(price) || price<=0) return '<div class="teus-v83-compact teus-home-price-v11 teus-v10-agotado">AGOTADO</div>';
+    if(oferta && offerIsActive(p)) return publicOfferPriceHtml(p,true);
+    return '<div class="teus-v83-compact teus-home-price-v11">Bs '+price.toLocaleString('es-BO',{maximumFractionDigits:2})+'</div>';
+}
 function renderHomeCards() {
     if (!homeCategoryOrder.length) return;
     teusStopHomeCarouselsV53();
@@ -3759,7 +3765,7 @@ function renderHomeCards() {
         if (!img) return '';
         return `<div class="grid-item${compact?' teus-home-slide-v53':''}" title="${escapeHtml(p.nombre)}">
             ${teusHomePhotoV75(img,p.nombre,(compact||single)?500:320,compact)}
-            <span>${escapeHtml(p.nombre)}</span>${p.dispPaquete?'':'<div class="teus-v10-agotado">AGOTADO</div>'}
+            <span>${escapeHtml(p.nombre)}</span>${teusHomePriceV11(p)}
         </div>`;
     };
     let html = '';
@@ -3767,7 +3773,7 @@ function renderHomeCards() {
         const list=shuffleArray(prods.filter(p=>offerIsActive(p)&&p.imagen)).slice(0,4);
         if(!list.length)return;
         html += `<div class="card offers-card" style="border:2px solid #febd69;cursor:pointer;" data-offer-type="${tipo}" onclick="showOfertasView(true,0,'${tipo}')"><h2>${title}</h2><div class="multi-grid">`;
-        list.forEach(p=>{html+=`<div class="grid-item">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${publicOfferPriceHtml(p,true)}</div>`;});
+        list.forEach(p=>{html+=`<div class="grid-item">${teusHomePhotoV75(p.imagen,p.nombre,320,false)}<span>${escapeHtml(p.nombre)}</span>${teusHomePriceV11(p,true)}</div>`;});
         html+='</div></div>';
     };
     addOfferBlock('<i class="fas fa-bolt"></i> OFERTAS POR UNIDAD',allProducts.filter(p=>p.ofertaDia),'dia');
@@ -5561,7 +5567,7 @@ body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
 #categoriesGrid > .card > .multi-grid > .grid-item > .teus-home-photo-v75{flex:none;margin:0!important;}
 #categoriesGrid > .card > .multi-grid > .grid-item > span{display:block;box-sizing:border-box;font-size:12px;line-height:1.2;min-height:var(--v84-name,29px);margin:5px 0 0!important;overflow-wrap:anywhere;}
 #categoriesGrid > .card > .multi-grid > .grid-item > .teus-v83-compact{box-sizing:border-box;min-height:var(--v84-price,0px);margin:3px 0 0!important;justify-content:flex-start;}
-#categoriesGrid > .card:not(.offers-card) > .multi-grid > .grid-item::after{content:"";display:block;height:var(--v84-price-space,0px);flex:none;}
+
 #categoriesGrid > .offers-card > .multi-grid > .grid-item.v84-no-price::after{content:"";display:block;height:var(--v84-price-space,0px);flex:none;}
 @media(max-width:767px){#categoriesGrid > .card > .multi-grid{gap:10px!important;}#categoriesGrid > .card > .multi-grid > .grid-item > span{font-size:12px;}}
 </style>
@@ -5593,5 +5599,12 @@ body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
  schedule();
 })();
 </script>
+<style id="teus-v11-precios-inicio">
+#categoriesGrid .teus-home-price-v11{font-size:15px;font-weight:800;color:#b12704;line-height:1.25;text-align:center;display:flex;justify-content:center;align-items:center;margin:4px 0 0;overflow-wrap:anywhere;}
+#categoriesGrid .teus-home-price-v11.teus-v10-agotado{color:#b42318;font-size:12px;}
+#categoriesGrid .teus-home-single-v53 .teus-home-price-v11,#categoriesGrid .teus-home-slide-v53 .teus-home-price-v11{font-size:18px;}
+#categoriesGrid .teus-v83-compact .teus-offer-now{font-size:15px!important;}
+#categoriesGrid > .card > .multi-grid > .grid-item > .teus-v83-compact{justify-content:flex-start;}
+</style>
 </body>
 </html>
