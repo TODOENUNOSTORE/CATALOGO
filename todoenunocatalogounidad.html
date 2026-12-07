@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Minorista V9</title>
+    <title>Todoenuno Store | Catálogo Minorista V10</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="minorista-v9-ofertas-unitarias">
+    <meta name="teus-version" content="minorista-v10-agotados-publicados">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -2736,7 +2736,8 @@ body.teus-minorista-v1 .category-price-before,body.teus-minorista-v1 .category-s
 </style>
 <style id="teus-summary-v7-css">
 .teus-inline-final .teus-summary-v7{width:100%;max-width:440px;text-align:left!important;display:block!important;background:#f8faf9;border:1px solid #dce4df;border-radius:14px;padding:17px;gap:0!important}.teus-summary-v7 h3{font-size:16px;margin:0 0 13px;color:#232f3e}.teus-summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;font-size:14px}.teus-summary-row[hidden],#teusCouponSummary[hidden],#teusCouponRemove[hidden]{display:none!important}.teus-summary-discount{color:#167344}.teus-summary-total{border-top:1px solid #dce4df;margin-top:7px;padding-top:13px;font-weight:700}.teus-summary-total strong{font-size:24px!important;color:#131921;white-space:nowrap}.teus-coupon-v7 #teusCouponSummary{font-weight:700;background:#e7f5ec;border-radius:8px;padding:8px 10px;display:inline-block}.teus-coupon-v7 #teusCouponStatus:empty{display:none}.teus-coupon-v7 #teusCouponApply{color:#131921;font-weight:700}.teus-inline-final button[type=submit]{min-height:44px}.teus-inline-final{align-items:flex-end!important}.teus-coupon-v7 input{min-width:0!important} @media(max-width:800px){.teus-inline-final .teus-summary-v7{max-width:none;margin-bottom:14px!important}.teus-inline-final button[type=submit]{width:100%}.teus-coupon-v7{padding:12px!important}} @media(max-width:1024px){input,select,textarea{font-size:16px!important;-webkit-text-size-adjust:100%}}
-</style></head>
+</style><style id="teus-v10-agotados">.teus-v10-agotado{color:#b42318;font-size:12px;font-weight:800;text-align:center;margin:4px 0}.agotado-mensaje{color:#b42318!important}</style>
+</head>
 <body class="teus-minorista-v1">
 
 <header id="mainHeader">
@@ -3016,6 +3017,7 @@ function offerDiscountPercent(p){
     return Math.max(1,Math.round(((referencia-oferta)/referencia)*100));
 }
 function publicOfferPriceHtml(p, compact=false){
+    if(!p.dispPaquete) return '<div class="teus-v10-agotado">AGOTADO</div>';
     if(!offerIsActive(p)) return '';
     const base=Number(p.precioPaquete)||0;
     if(base<=0) return '';
@@ -3522,7 +3524,7 @@ async function loadBanners() {
 }
 
 // V40: cache de última respuesta válida y reintento sin exponer errores técnicos al cliente.
-const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_minorista_cache_v2_modalidades';
+const TEUS_CATALOGO_CACHE_V40 = 'teus_catalogo_minorista_cache_v10_modalidades';
 let teusCatalogoPeticionV40 = null;
 function teusLeerCatalogoCacheV40() {
     try {
@@ -3579,12 +3581,12 @@ async function loadProducts(datosEnCache=null, opcionesV68=null) {
             const imagenEditadaRaw=String(r.imagenEditada||'').trim();
             const ofertaDia=modalidad==='UNIDAD' && si(r.publicar_oferta_unitaria), ofertaSemana=false;
             return {seccion,nombre,nombreBase,modalidad,clavePresentacion:String(r.clave_presentacion||''),idItem:teusNormalizarItemIdPublicoV64(r.id_item || r.idItem || r.id_item_comercial),precioPaquete,unidadesTexto,unidadesNumero:parseInt(unidadesTexto,10)||1,
-              precioMayor:0,cantidadMayorTexto:'',dispPaquete:precioPaquete>0,dispMayor:false,
+              precioMayor:0,cantidadMayorTexto:'',dispPaquete:precioPaquete>0 && !!unidadesTexto && si(r.disponible),dispMayor:false,
               publicado:true,imagen:getImageUrl(imagenEditadaRaw),imagenEditada:getImageUrl(imagenEditadaRaw),
               imagenOriginal:'',imagenEditadaRaw,imagenOriginalRaw:'',descripcion:teusModalLabel({modalidad})+' · '+unidadesTexto,
               oferta:ofertaDia||ofertaSemana,ofertaDia,ofertaSemana,hastaFecha:'',
               precioOferta:0,esBolsas:seccion.toLowerCase().includes('bolsas')};
-        }).filter(p=>p.seccion&&p.nombreBase&&p.imagenEditada&&p.idItem&&p.precioPaquete>0&&p.unidadesTexto&&['UNIDAD','BLIS'].includes(p.modalidad));
+        }).filter(p=>p.seccion&&p.nombreBase&&p.imagenEditada&&p.idItem&&['UNIDAD','BLIS'].includes(p.modalidad));
         masterProducts=productos;
         allProducts=productos;
         // V65: los pedidos anteriores permanecen, pero sus IDs solo se completan
@@ -3757,7 +3759,7 @@ function renderHomeCards() {
         if (!img) return '';
         return `<div class="grid-item${compact?' teus-home-slide-v53':''}" title="${escapeHtml(p.nombre)}">
             ${teusHomePhotoV75(img,p.nombre,(compact||single)?500:320,compact)}
-            <span>${escapeHtml(p.nombre)}</span>
+            <span>${escapeHtml(p.nombre)}</span>${p.dispPaquete?'':'<div class="teus-v10-agotado">AGOTADO</div>'}
         </div>`;
     };
     let html = '';
@@ -3924,7 +3926,7 @@ function renderCategoryProducts(products) {
                       <button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>
                     </div>`;
         } else {
-          cards += `<div class="agotado-mensaje">❌ Producto agotado</div>`;
+          cards += `<div class="category-pack">📦 Cantidad: ${teusQtyLabel(prod)}</div><div class="agotado-mensaje">AGOTADO</div><button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>`;
         }
         cards += `</div></article>`;
     });
@@ -3961,6 +3963,7 @@ function teusCartPos74(product){
 function getCategoryCartQty(product){const i=teusCartPos74(product);return i<0?0:Number(cart[i].qty||0);}
 function setCategoryCartQty(product, qty){
  qty=Math.max(0,Math.floor(Number(qty)||0));
+ if(qty>0 && (!product.dispPaquete || !(product.precioPaquete>0))) return;
  const pos=teusCartPos74(product);
  if(qty===0){if(pos>=0)cart.splice(pos,1);}
  else{
@@ -4013,7 +4016,7 @@ function renderResultsList(products, options = {}) {
                        <button class="category-desc" data-idx="${i}" type="button">Ver descripción</button>
                      </div>`;
         } else {
-            html += `<div class="agotado-mensaje">❌ Producto agotado</div>`;
+            html += `<div class="delivery-info">📦 Cantidad: ${teusQtyLabel(prod)}</div><div class="agotado-mensaje">AGOTADO</div><button class="desc-btn" data-idx="${i}" type="button">Ver descripción</button>`;
         }
         html += `</div></div>`;
     });
