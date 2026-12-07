@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V95</title>
+    <title>Todoenuno Store | Catálogo Mayorista V96</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="95-ofertas-movil-fotos">
+    <meta name="teus-version" content="96-asteriscos-restaurados">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -3033,7 +3033,7 @@ function publicOfferPriceHtml(p, compact=false){
     const label=offerLabel(p);
     const tag=compact?'':`<span class="teus-v83-offer-tag">${label}</span>`;
     const showComparison=visual.save>0 && (especial || !compact);
-    const mark='';
+    const mark=visual.calculated?'*':'';
     const before=showComparison?`<div class="teus-offer-before"><del>Antes${mark}: ${bs(visual.before)}</del></div>`:'';
     const save=showComparison?`<span class="teus-v83-save">💰 Ahorras${mark} ${bs(visual.save)}</span>`:'';
     const note=showComparison?teusPriceNoteV92(visual.calculated):'';
@@ -5494,7 +5494,7 @@ function teusMinimizarPedidoV62(){
       var price=visual.now;
       var antes=visual.before;
       var ahorro=visual.save;
-      var mark='';
+      var mark=visual.calculated?'*':'';
       var antesLabel='Antes'+mark;
       return '<article class="teus-rec-card">'
        +'<div class="teus-rec-photo" data-photo="'+i+'" role="button" tabindex="0" aria-label="Ampliar imagen">'+teusThumbMarkup(p.imagenEditada||p.imagen,p.nombre,500)+'</div>'
