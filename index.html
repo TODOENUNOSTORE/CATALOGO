@@ -6,9 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-    <title>Todoenuno Store | Catálogo Mayorista V97</title>
+    <title>Todoenuno Store | Catálogo Mayorista V98</title>
     <!-- Versión activa: V58. Recomendaciones semánticas sin relleno al azar; tarjetas uniformes; conserva rutas V56 -->
-    <meta name="teus-version" content="97-comparacion-precios">
+    <meta name="teus-version" content="98-ofertas-rotativas">
     <!-- V60 · botón visible de pedido, navegación alineada y eliminación sin volver a Inicio -->
     <!-- V53 · carruseles de 2/3 productos cada 2 segundos y carga skeleton -->
     <!-- V49: búsqueda por relevancia y tolerancia a errores; V48: fotografía ampliable con gesto y controles; V47: condiciones de entrega exclusivas de WhatsApp, conforme a Ventas por Mayor -->
@@ -5387,7 +5387,8 @@ function teusMinimizarPedidoV62(){
  var STOP={de:1,del:1,la:1,el:1,los:1,las:1,para:1,por:1,con:1,una:1,uno:1,un:1,und:1,unidad:1,unidades:1,cm:1,mm:1,ml:1,pcs:1,pack:1,
   cod:1,codigo:1,numero:1,modelo:1,grande:1,chico:1,chica:1,mediano:1,mediana:1,plastico:1,metal:1,metalico:1,negro:1,blanco:1,color:1, colores:1,varios:1,
   accesorios:1,accesorio:1,producto:1,productos:1,tienda:1,cinta:1,articulo:1,set:1,kit:1};
- var pools={results:[],modal:[],cart:[]};
+ var pools={results:[],modal:[],cart:[],desc:[]};
+ var promoCursor=0, promoTimers={};
  function key(p){return String(p&&p.idItem||'')||normalizeSearchText((p&&p.seccion||'')+'|'+(p&& (p.nombreBase||p.nombre)||''));}
  function tokens(v){return searchTokens(v).filter(function(w){return w.length>=4&&!STOP[w]&&!/^\d+$/.test(w);});}
  // Familias precisas: se recomienda por TIPO/USO, no por compartir la palabra «bazar».
@@ -5461,20 +5462,20 @@ function teusMinimizarPedidoV62(){
    function take(list,limit,target){list.forEach(function(x){var p=x.product,k=key(p);if(target.length<limit&&!used[k]){used[k]=true;target.push(p);}});}
    // Reservar espacio para promociones, aun si no son de la misma familia.
    take(ranking.filter(function(x){return x.score>0&&!isPromo(x.product);}),4,groups.related);
-   take(ranking.filter(function(x){return isPromo(x.product);}),4,groups.offers);
-   take(ranking.filter(function(x){return x.score>0;}),8-groups.offers.length,groups.related);
+   take(ranking.filter(function(x){return isPromo(x.product);}),ranking.length,groups.offers);
+   take(ranking.filter(function(x){return x.score>0;}),8-Math.min(1,groups.offers.length),groups.related);
    // Completar con opciones de otras categorías, priorizando variedad y precio accesible.
-   var rest=ranking.slice().sort(function(a,b){return Number(a.product.precioPaquete)-Number(b.product.precioPaquete)||b.score-a.score;});
+   var rest=shuffleArray(ranking.filter(function(x){return !isPromo(x.product);}));
    var sections=Object.create(null);
    var diverse=rest.filter(function(x){var k=normalizeSearchText(x.product.seccion);if(used[key(x.product)]||sections[k])return false;sections[k]=true;return true;});
-   take(diverse,8-groups.related.length-groups.offers.length,groups.more);
-   take(rest,8-groups.related.length-groups.offers.length,groups.more);
+   take(diverse,8-groups.related.length-Math.min(1,groups.offers.length),groups.more);
+   take(rest,8-groups.related.length-Math.min(1,groups.offers.length),groups.more);
    if(!groups.related.length&&!groups.offers.length&&!groups.more.length){
      var fallbackUsed=Object.create(null);base.forEach(function(p){fallbackUsed[key(p)]=true;});
      ranking=(Array.isArray(allProducts)?allProducts:[]).filter(function(p){return p&&p.dispPaquete&&Number(p.precioPaquete)>0&&(p.imagenEditada||p.imagen)&&!fallbackUsed[key(p)];}).map(function(p){return {product:p,score:0};});
      used=fallbackUsed;
-     take(ranking.filter(function(x){return isPromo(x.product);}),4,groups.offers);
-     take(ranking,8-groups.offers.length,groups.more);
+     take(ranking.filter(function(x){return isPromo(x.product);}),ranking.length,groups.offers);
+     take(ranking,8-Math.min(1,groups.offers.length),groups.more);
    }
    return groups;
  }
@@ -5482,7 +5483,9 @@ function teusMinimizarPedidoV62(){
    var id={results:'teusRecommendationsResultsV50',modal:'teusRecommendationsModalV50',cart:'teusRecommendationsCartV50',desc:'teusRecommendationsDescV17'}[kind];
    if(!id)return;
    var box=document.getElementById(id);if(!box)return;
+   if(promoTimers[kind]){clearInterval(promoTimers[kind]);delete promoTimers[kind];}
    var groups=recommended(anchors,excluded);
+   if(groups.offers.length){var offset=promoCursor++%groups.offers.length;groups.offers=groups.offers.slice(offset).concat(groups.offers.slice(0,offset));}
    var products=groups.related.concat(groups.offers,groups.more);
    pools[kind]=products;
    if(!products.length){box.hidden=true;box.replaceChildren();return;}
@@ -5510,8 +5513,23 @@ function teusMinimizarPedidoV62(){
        +'<div class="teus-rec-actions"><button class="teus-rec-add" data-add="'+i+'" type="button">Agregar al carrito</button><button class="teus-rec-details" data-details="'+i+'" type="button">Ver descripción</button></div>'
        +'</article>';
    }
-   function group(items,heading,subtitle){return items.length?'<div class="teus-rec-header"><strong class="teus-rec-title">'+heading+'</strong><span class="teus-rec-subtitle">'+subtitle+'</span></div><div class="teus-rec-track">'+items.map(card).join('')+'</div>':'';}
-   box.innerHTML=group(groups.related,title,'Productos relacionados con tu selección')+group(groups.offers,'⚡ Aprovecha nuestras ofertas','Ofertas mayoristas disponibles')+group(groups.more,'Descubre más productos','Otras opciones disponibles de nuestro catálogo');
+   function group(items,heading,subtitle,carousel){return items.length?'<div class="teus-rec-header"><strong class="teus-rec-title">'+heading+'</strong><span class="teus-rec-subtitle">'+subtitle+'</span></div><div class="teus-rec-track'+(carousel?' teus-promo-v98':'')+'">'+items.map(card).join('')+'</div>':'';}
+   box.innerHTML=group(groups.related,title,'Productos relacionados con tu selección')+group(groups.offers,'⚡ Aprovecha nuestras ofertas','Ofertas mayoristas disponibles',true)+group(groups.more,'Descubre más productos','Otras opciones disponibles de nuestro catálogo');
+   var promo=box.querySelector('.teus-promo-v98');
+   if(promo){
+     var slides=Array.from(promo.children), active=0, paused=false;
+     function activate(n){slides.forEach(function(slide,i){var on=i===n;slide.classList.toggle('v98-active',on);slide.setAttribute('aria-hidden',on?'false':'true');slide.querySelectorAll('button,[tabindex]').forEach(function(el){el.tabIndex=on?0:-1;});});}
+     activate(0);
+     promo.addEventListener('mouseenter',function(){paused=true;});promo.addEventListener('mouseleave',function(){paused=false;});
+     if(slides.length>1)promoTimers[kind]=setInterval(function(){
+       if(!promo.isConnected){clearInterval(promoTimers[kind]);delete promoTimers[kind];return;}
+       var r=promo.getBoundingClientRect();if(paused||document.hidden||promo.contains(document.activeElement)||!r.width||r.bottom<0||r.top>window.innerHeight)return;
+       if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+       var next=(active+1)%slides.length, img=slides[next].querySelector('img');
+       if(img){img.loading='eager';if(!img.complete)return;}
+       active=next;activate(active);
+     },5000);
+   }
    box.querySelectorAll('[data-add]').forEach(function(button){button.addEventListener('click',function(){
      var p=pools[kind][Number(button.dataset.add)];if(!p)return;
      setCategoryCartQty(p,getCategoryCartQty(p)+1,offerIsActive(p)&&offerHasSpecialPrice(p)?Number(p.precioOferta):Number(p.precioPaquete));
@@ -5735,6 +5753,12 @@ body:not(.teus-v60-fullcart) #fullCartView{display:none!important;}
 #results-view .teus-v18-promo{justify-self:start!important;width:auto!important;max-width:100%!important;}
 #results-view .teus-v83-offer-price{max-width:100%;min-width:0;}
 }
+</style>
+<style id="teus-v98-promo-carousel">
+.teus-recommendations-v50 .teus-rec-track.teus-promo-v98{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-width:520px;margin:0 auto;gap:0!important;}
+.teus-promo-v98>.teus-rec-card{grid-area:1/1;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .85s ease,visibility 0s linear .85s;}
+.teus-promo-v98>.teus-rec-card.v98-active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .85s ease,visibility 0s;z-index:1;}
+@media(prefers-reduced-motion:reduce){.teus-promo-v98>.teus-rec-card{transition:none!important;}}
 </style>
 </body>
 </html>
